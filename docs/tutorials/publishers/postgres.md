@@ -10,10 +10,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The PostgreSQL connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Ingest query results from Postgres
 
 Each entry in `queries` produces one output table, so the query list and the table list line up position by position.

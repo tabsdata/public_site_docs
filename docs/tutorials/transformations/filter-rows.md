@@ -478,6 +478,139 @@ one\_flag\_only
 
 1 row
 
+AI agent session
+
+❯make a new table that takes the scores table and keeps the students with any of q1, q2 or q3 below 50
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `any_horizontal()` checks its conditions across the columns of each row. It keeps the row when at least one of them holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_flagged"],
+)
+def flag_low_scores(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.filter(any_horizontal(col("q1") < 50, col("q2") < 50, col("q3") < 50))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_flagged is live — Grace and Alan, each with one score under 50:
+
+```
+┌─────────┬────┬────┬────┐
+│ student │ q1 │ q2 │ q3 │
+├─────────┼────┼────┼────┤
+│ Grace   │ 45 │ 85 │ 60 │
+├─────────┼────┼────┼────┤
+│ Alan    │ 90 │ 40 │ 75 │
+└─────────┴────┴────┴────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+scores\_flagged
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the scores table and keeps the students with all of q1, q2 and q3 at 60 or above
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `all_horizontal()` keeps a row only when every one of its conditions holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_passed"],
+)
+def keep_passing(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.filter(all_horizontal(col("q1") >= 60, col("q2") >= 60, col("q3") >= 60))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_passed is live — only Ada scored 60 or more on all three:
+
+```
+┌─────────┬────┬────┬────┐
+│ student │ q1 │ q2 │ q3 │
+├─────────┼────┼────┼────┤
+│ Ada     │ 80 │ 70 │ 90 │
+└─────────┴────┴────┴────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+scores\_passed
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+
+1 row
+
 ## Filter by range or membership
 
 AI agent session

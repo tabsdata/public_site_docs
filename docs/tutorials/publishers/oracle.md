@@ -10,10 +10,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Ingest query results from Oracle
 
 Each entry in `queries` produces one output table. Oracle identifiers are upper case unless they were created quoted, so the queries carry upper case names while the output tables use whatever you name them.

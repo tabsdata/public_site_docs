@@ -52,7 +52,7 @@ snowflake
 
 ## Modifying Groups
 
-The **sources, default,** and **destinations** groups are special groups that must exist in your workflow. They are dedicated spaces for registering publisher and subscriber functions and cannot be modified, duplicated, or removed from your project.
+The **sources, default,** and **destinations** groups are special groups that must exist in your workflow. They are dedicated spaces for registering publisher and subscriber functions. They can be renamed and remain system groups under the new name. They cannot be duplicated or removed from your project.
 
 Outside these three system groups, users can create any number of groups to organize their transformer functions.
 
@@ -110,7 +110,9 @@ The Projects view in the Tabsdata UI shows how data moves between Groups, includ
 
 ## Managing Groups
 
-The `sources`, `default`, and `destinations` Groups are created with every Project. These system Groups cannot be renamed or deleted.
+The `sources`, `default`, and `destinations` Groups are created with every Project. These system Groups can be renamed but cannot be deleted.
+
+Wherever a command takes a Group name, `@default`, `@sources` and `@destinations` name the system Groups by kind, whatever they are currently named. A Collection created without a Group joins `@default`. A Collection created with `--conn-file` joins `@sources` for a source Connection or `@destinations` for a destination Connection.
 
 Custom Groups can be created, renamed, and deleted within a Project.
 

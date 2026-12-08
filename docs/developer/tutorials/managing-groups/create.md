@@ -27,7 +27,7 @@ Step 2Confirm it exists
 tdk group list --proj finance
 ```
 
-The three seeded groups are listed alongside it. System groups cannot be renamed or deleted.
+The three seeded groups are listed alongside it. System groups can be renamed but cannot be deleted.
 
 ## Why add a group at all
 

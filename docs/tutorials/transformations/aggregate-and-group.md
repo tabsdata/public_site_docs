@@ -1567,3 +1567,291 @@ results\_ranked
 | Cy | 7 | 3 |
 
 3 rows
+
+## Aggregate per group and keep every row
+
+AI agent session
+
+❯make a new table that takes the sales table and adds each region's total amount to every row
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `sum().over("region")` sums each region like a `group_by`. It gives the total back to every row of the region instead of returning one row per group.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_region_total"],
+)
+def region_totals(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(col("amount").sum().over("region").alias("region_total"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_region\_total is live — every row keeps its amount and gets its region's total:
+
+```
+┌────────┬────────┬──────────────┐
+│ region │ amount │ region_total │
+├────────┼────────┼──────────────┤
+│ east   │ 100    │ 150          │
+├────────┼────────┼──────────────┤
+│ east   │ 50     │ 150          │
+├────────┼────────┼──────────────┤
+│ west   │ 70     │ 70           │
+└────────┴────────┴──────────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_region\_total
+
+| region | amount | region\_total |
+| --- | --- | --- |
+| east | 100 | 150 |
+| east | 50 | 150 |
+| west | 70 | 70 |
+
+3 rows
+
+## Number rows
+
+AI agent session
+
+❯make a new table that takes the sales table and numbers its rows
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `int_range(len())` counts from 0 up to the number of rows. `len` shares its name with a Python built-in. It is called through the functions module as `fn.len()`.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_numbered"],
+)
+def number_rows(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(fn.int_range(fn.len()).alias("position"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_numbered is live — a position column, from 0:
+
+```
+┌────────┬────────┬──────────┐
+│ region │ amount │ position │
+├────────┼────────┼──────────┤
+│ east   │ 100    │ 0        │
+├────────┼────────┼──────────┤
+│ east   │ 50     │ 1        │
+├────────┼────────┼──────────┤
+│ west   │ 70     │ 2        │
+└────────┴────────┴──────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_numbered
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 2 |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the sales table and numbers the rows of each region separately
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `int_range(len())` with `over("region")` restarts the count at 0 for each region.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_numbered_by_region"],
+)
+def number_rows_by_region(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(fn.int_range(fn.len()).over("region").alias("position"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_numbered\_by\_region is live — the count restarts for west:
+
+```
+┌────────┬────────┬──────────┐
+│ region │ amount │ position │
+├────────┼────────┼──────────┤
+│ east   │ 100    │ 0        │
+├────────┼────────┼──────────┤
+│ east   │ 50     │ 1        │
+├────────┼────────┼──────────┤
+│ west   │ 70     │ 0        │
+└────────┴────────┴──────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_numbered\_by\_region
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 0 |
+
+3 rows
+
+## Order values inside a group
+
+AI agent session
+
+❯make a new table that takes the sales table and finds the product with the highest amount in each region
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — inside the `agg`, `sort_by("amount", descending=True)` orders each region's products by amount. `first()` then takes the top one.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["top_products"],
+)
+def top_products(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.group_by("region").agg(col("product").sort_by("amount", descending=True).first().alias("top_product"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/top\_products is live — one row per region, with its top product:
+
+```
+┌────────┬─────────────┐
+│ region │ top_product │
+├────────┼─────────────┤
+│ east   │ pens        │
+├────────┼─────────────┤
+│ west   │ tape        │
+└────────┴─────────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | product | amount |
+| --- | --- | --- |
+| east | pens | 100 |
+| east | ink | 50 |
+| west | paper | 70 |
+| west | tape | 90 |
+
+4 rows
+
+top\_products
+
+| region | top\_product |
+| --- | --- |
+| east | pens |
+| west | tape |
+
+2 rows

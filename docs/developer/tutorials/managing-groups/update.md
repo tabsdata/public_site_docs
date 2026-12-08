@@ -26,7 +26,7 @@ Step 2Check the result
 tdk group get --proj finance --name raw
 ```
 
-The three system groups, `default`, `sources` and `destinations`, cannot be updated at all.
+The three system groups, `default`, `sources` and `destinations`, can be renamed too and remain system groups. To name one by kind whatever it is currently called, pass `@default`, `@sources` or `@destinations` to `--name`.
 
 ## What a rename does not change
 

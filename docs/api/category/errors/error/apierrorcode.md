@@ -17,10 +17,10 @@ class ApiErrorCode(
     API_14 = ErrorDef(ApiInitException, 'Cannot create SrcDef'),
     API_15 = ErrorDef(ApiInitException, 'Cannot create streamSrcDef'),
     API_16 = ErrorDef(ApiInitException, 'Cannot create DestDef'),
-    API_17 = ErrorDef(ApiInternalException, '@publisher validation failed'),
-    API_18 = ErrorDef(ApiInternalException, '@stream_publisher validation failed'),
-    API_19 = ErrorDef(ApiInternalException, '@transformer validation failed'),
-    API_20 = ErrorDef(ApiInternalException, '@subscriber validation failed'),
+    API_17 = ErrorDef(ApiInitException, '@publisher validation failed'),
+    API_18 = ErrorDef(ApiInitException, '@stream_publisher validation failed'),
+    API_19 = ErrorDef(ApiInitException, '@transformer validation failed'),
+    API_20 = ErrorDef(ApiInitException, '@subscriber validation failed'),
     API_21 = ErrorDef(ApiInitException, 'Cannot create StageManifestEntry'),
     API_22 = ErrorDef(ApiInitException, 'Cannot create TableFileInput'),
     API_23 = ErrorDef(ApiInitException, 'Cannot create Entity'),
@@ -30,6 +30,10 @@ class ApiErrorCode(
     API_28 = ErrorDef(ApiInitException, '{reason}'),
     API_29 = ErrorDef(ApiInitException, '@stream_publisher thresholds validation failed'),
     API_30 = ErrorDef(ApiInitException, 'flush_interval_mins is deprecated and cannot be given together with the batch thresholds; set batch_max_secs instead of flush_interval_mins'),
+    API_31 = ErrorDef(ApiInitException, 'Cannot create ColumnsRule'),
+    API_32 = ErrorDef(ApiInitException, 'not a valid regular expression ({reason}): {value!r}'),
+    API_33 = ErrorDef(ApiInitException, 'not a valid columns rule prefix (starts with _): {value!r}'),
+    API_34 = ErrorDef(ApiInitException, "not a valid output table type (the text after ':' must be one of R, DQD, DQS or DQST): {value!r}"),
 )
 ```
 
@@ -130,3 +134,19 @@ parameter
 parameter
 
 `API_30`
+
+parameter
+
+`API_31`
+
+parameter
+
+`API_32`
+
+parameter
+
+`API_33`
+
+parameter
+
+`API_34`

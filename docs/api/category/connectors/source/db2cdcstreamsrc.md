@@ -48,7 +48,7 @@ Beyond the privileges plain CDC needs, the connecting user must be able to `SELE
 
 parameter
 
-`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-db2#tabsdatak.conn.db2.CdcColumnsFormatSpec) (Literal\['columns', 'struct', 'map'\])
+`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-db2#tabsdatak.conn.db2.CdcColumnsFormatSpec) (Literal\['columns', '[struct](https://docs.tabsdata.com/api/category/tableframe/manipulation/struct)', 'map'\])
 
 Layout for the new (and old) columns payload on each change row -- `"columns"` (default), `"struct"` or `"map"`.
 

@@ -20,7 +20,7 @@ tdkserver restart \
 | Flag | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--instance` | string | Optional | Name of the instance to restart. Defaults to 'tabsdata'. |
-| `--loglevel` | trace \| debug \| info \| warn \| error | Optional | Log level for the kminus orchestrator and pod runner. When given, it is applied and saved as the instance's new log level; otherwise the saved value is used. Only valid with the 'kminus' provider.      Example:     tdk restart --loglevel info |
+| `--loglevel` | trace \| debug \| info \| warn \| error | Optional | Log level for the kminus orchestrator and pod runner. When given, it is applied and saved as the instance's new log level; otherwise the saved value is used. Only valid with the 'kminus' provider.      Example:     tdkserver restart --loglevel info |
 | `--details` | true \| false | Optional | Show the summary of resolved values before restarting the instance. Defaults to 'true'. Pass '--details false' to skip the summary. |
 | `-y, --yes` | true \| false | Optional | Skip the interactive confirmation prompt and proceed immediately. |
 | `--accept-terms` | string | Optional | Accept or decline the license terms without interactive prompt \[y/yes/n/no\]. |

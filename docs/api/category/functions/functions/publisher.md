@@ -39,6 +39,8 @@ parameter
 
 Non-empty list of local table names to emit, one per return slot. Each name must start with a letter and use only letters, digits and underscores (max 64 chars).
 
+A name may carry a `:<type>` qualifier, as in `"customers_summary:DQS"`, which registers the table under that type instead of as a regular table (`R`, the default). The `DQD`, `DQS` and `DQST` types mark the function's own table as a data quality table (data, summary, summary trends), the same as the ones data quality actions derive, except that it has no parent table. They may only be used when the table has the schema of that type and its data is generated the way data quality generates it. Neither is part of the public API, so these qualifiers are for Tabsdata's own code only: nothing checks the table, and what reads data quality tables may fail or mislead on one that does not conform.
+
 parameter
 
 `trigger_by`[PublisherTriggerBySpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.PublisherTriggerBySpec) | None ([CronTrigger](https://docs.tabsdata.com/api/category/functions/trigger/crontrigger) | [TablesTrigger](https://docs.tabsdata.com/api/category/functions/trigger/tablestrigger) | None)

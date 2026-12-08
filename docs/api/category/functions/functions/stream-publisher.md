@@ -47,7 +47,7 @@ parameter
 
 `output_tables`[TableNamesSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableNamesSpec) ([list](https://docs.python.org/3/library/stdtypes.html#list)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\])
 
-Non-empty list of local table names to emit, one per return slot (valid table names, see [`publisher`](https://docs.tabsdata.com/api/category/functions/functions/publisher)).
+Non-empty list of local table names to emit, one per return slot (valid table names, each with an optional `:<type>` qualifier, see [`publisher`](https://docs.tabsdata.com/api/category/functions/functions/publisher)).
 
 parameter
 

@@ -100,7 +100,7 @@ Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provi
 
 note
 
-If you plan to use the PostgreSQL or Oracle connectors, they need database drivers that Tabsdata cannot redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers).
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, or the SQL Server connector, they need a database driver that Tabsdata cannot redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers).
 
 ### Check Tabsdata Server Status
 
@@ -117,7 +117,7 @@ Instances
 ┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
 │ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
 ├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.4.1   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
+│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.5.0   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
 └──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
 ```
 

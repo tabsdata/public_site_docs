@@ -2,6 +2,48 @@
 
 Source: https://docs.tabsdata.com/release-notes
 
+## Tabsdata 2.5.0 — December 8, 2026
+
+**New:**
+
+-   Amazon Redshift destination connector, for Redshift provisioned clusters and Redshift Serverless. Tables are appended to, replaced or merged into. Iceberg like schema evolution. Multiple tables can be loaded within a single transaction.
+-   Read new versions from a starting point: `@<id>..NEW` reads `NEW` without the versions older than `<id>`, and `@INITIAL~<k>..NEW` leaves out the table's first `<k>` versions.
+-   Read new versions in batches: `@NEW:<n>` reads the oldest `<n>` versions the function has not read yet, and the rest wait for its next run. It combines with a start, as in `orders@INITIAL~1..NEW:10`.
+-   TableFrame API additions: `when`/`then`/`otherwise`, `over`, `shift`, `cum_sum`, `forward_fill`, `sort_by`, `coalesce`, `struct`, `concat_list`, `any_horizontal`, `all_horizontal`, `len`, `int_range`, the `list`, `struct` and `bin` namespaces, `str.strptime`, a SHA-256 expression and `TableFrame.is_empty()`.
+
+**Changes:**
+
+-   The `oracledb`, `psycopg2-binary` and `pymysql` drivers are now installed with Tabsdata. You no longer need `tdkserver venv update` to add them.
+-   The system groups (`default`, `sources` and `destinations`) can now be renamed; they still cannot be deleted.
+-   Registering or updating a function that would close a trigger or transaction loop is now refused.
+-   `tdk fn register --update` takes `--reset-state` and `--reset-stage`, as `tdk fn update` does.
+-   Switched to 64bits Polars, allowing more than 4B rows per table version.
+
+**Deprecations:**
+
+-   `tdk fn ... --requirements` and `tdk fn patch --add-package` are deprecated. They where no-op actions.
+-   Passing a polars expression to the TableFrame API now raises a `FutureWarning` pointing at the line that passes it. Build expressions with the TableFrame API: a polars expression skips what the API adds, and will be rejected in a future release.
+
+**Improvements:**
+
+-   UI: Several UI improvements and additional navigation and contextual information.
+-   Faster row id generation and native extensions, and lower provenance overhead.
+-   A user's sessions end when their password changes or they are disabled.
+
+**Fixes:**
+
+-   Version resolution:
+    -   `<id>..NEW` and `HEAD..NEW` were silently read as `NEW`.
+    -   The SDK rejected fixed version ids.
+    -   Versions from cancelled runs counted in reads; they are now hidden from every version selector.
+    -   A table read before a write to it in the same plan is now read as it was before the plan, for all version selector.
+-   `--local-pkg` now works: the directory is importable both when tdk imports the function and when the function runs. It takes a single directory.
+-   A plan with a failed run in a transaction showed `Running` forever; it now shows `Stalled`.
+-   Data quality trends counted a run twice when the function returned `None` for its table.
+-   Databricks and ClickHouse identifiers are always quoted.
+-   The local files connector now fails a catalog read when its base path cannot be listed.
+-   Tabby's long streamed answers are no longer cut off by a total timeout; they time out only when the stream goes silent.
+
 ## Tabsdata 2.4.1 — November 23, 2026
 
 **New:**

@@ -182,6 +182,82 @@ result
 
 2 rows
 
+Fill nulls with the last non-null value above them
+
+forward\_fill.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+
+@transformer(
+    input_tables=["sensor"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = col("temp").forward_fill()
+    return tf.with_columns(expr)
+```
+
+sensor
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | null |
+| 3 | null |
+| 4 | 22.0 |
+
+4 rows
+
+result
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | 21.5 |
+| 3 | 21.5 |
+| 4 | 22.0 |
+
+4 rows
+
+First non-null value across several columns
+
+coalesce.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import coalesce, col
+
+@transformer(
+    input_tables=["contacts"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = coalesce(col("mobile"), col("home")).alias("phone")
+    return tf.with_columns(expr)
+```
+
+contacts
+
+| name | mobile | home |
+| --- | --- | --- |
+| Ada | 555-0101 | null |
+| Grace | null | 555-0202 |
+| Alan | null | null |
+
+3 rows
+
+result
+
+| name | mobile | home | phone |
+| --- | --- | --- | --- |
+| Ada | 555-0101 | null | 555-0101 |
+| Grace | null | 555-0202 | 555-0202 |
+| Alan | null | null | null |
+
+3 rows
+
 ## Handling NaN Values
 
 For floating-point columns:
@@ -788,6 +864,42 @@ result
 | --- |
 | 2024-03-15 |
 | 2024-11-01 |
+
+2 rows
+
+Parse text into a date with an explicit format
+
+strptime.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+from tabsdatak.tableframe.datatypes import Date
+
+@transformer(
+    input_tables=["events"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = col("day").str.strptime(Date, "%d/%m/%Y")
+    return tf.with_columns(expr)
+```
+
+events
+
+| eventString | dayString |
+| --- | --- |
+| signup | 15/03/2024 |
+| purchase | 01/11/2024 |
+
+2 rows
+
+result
+
+| eventString | dayDate |
+| --- | --- |
+| signup | 2024-03-15 |
+| purchase | 2024-11-01 |
 
 2 rows
 

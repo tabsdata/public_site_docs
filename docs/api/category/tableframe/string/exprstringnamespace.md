@@ -188,6 +188,70 @@ tf.select(col("clock").str.to_time("%H:%M:%S").alias("time"))
 
 method
 
+`strptime`
+
+```python
+def strptime(
+    dtype: PolarsTemporalType,
+    format: str | None = None,
+    *,
+    strict: bool = True,
+    exact: bool = True,
+    cache: bool = True,
+    ambiguous: Ambiguous | Expr = 'raise',
+) -> Expr
+```
+
+Parse each string into a date, datetime or time.
+
+The result type is given as an argument, where `to_date`, `to_datetime` and `to_time` each parse into one.
+
+**Parameters:**
+
+parameter
+
+`dtype`PolarsTemporalType ([type](https://docs.python.org/3/library/functions.html#type)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\])
+
+The type to parse into: [`Date`](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Date), [`Datetime`](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Datetime) or [`Time`](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Time).
+
+parameter
+
+`format`[str](https://docs.python.org/3/builtins/stdtypes.html#str) | None
+
+chrono-style format (e.g. `%Y-%m-%d`); inferred when omitted.
+
+parameter
+
+`strict`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+If `True`, raise on an unparseable string; if `False`, set it to null.
+
+parameter
+
+`exact`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+If `True`, the whole string must match; if `False`, match a value found anywhere in it.
+
+parameter
+
+`cache`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+Cache parsing of repeated strings.
+
+parameter
+
+`ambiguous`Ambiguous | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) (Literal\['earliest', 'latest', 'raise', 'null'\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr))
+
+Policy for ambiguous local times: `earliest`, `latest`, `raise` or `null`.
+
+**Example:**
+
+```python
+tf.select(col("day").str.strptime(Date, "%Y-%m-%d").alias("date"))
+```
+
+method
+
 `len_bytes`
 
 ```python

@@ -196,7 +196,7 @@ Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provi
 
 Installing Third-party Database Drivers
 
-If you plan to use the PostgreSQL connectors, they need a database driver that Tabsdata cannot redistribute. Please review [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) for more information.
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, or the SQL Server connector, they need a database driver that Tabsdata cannot redistribute. Please review [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) for more information.
 
 ### Check Tabsdata server status
 
@@ -213,7 +213,7 @@ Instances
 ┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
 │ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
 ├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.4.1   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
+│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.5.0   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
 └──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
 ```
 
@@ -996,7 +996,7 @@ snowflake
 
 ## System Groups
 
-The **sources, default,** and **destinations** groups are special groups that must exist in your workflow. They are dedicated spaces for registering publisher and subscriber functions and cannot be modified, duplicated, or removed from your project.
+The **sources, default,** and **destinations** groups are special groups that must exist in your workflow. They are dedicated spaces for registering publisher and subscriber functions. They can be renamed and remain system groups under the new name. They cannot be duplicated or removed from your project.
 
 Outside these three system groups, users can create any number of groups to organize their transformer functions.
 
@@ -1054,7 +1054,9 @@ The Projects view in the Tabsdata UI shows how data moves between Groups, includ
 
 ## Managing Groups
 
-The `sources`, `default`, and `destinations` Groups are created with every Project. These system Groups cannot be renamed or deleted.
+The `sources`, `default`, and `destinations` Groups are created with every Project. These system Groups can be renamed but cannot be deleted.
+
+Wherever a command takes a Group name, `@default`, `@sources` and `@destinations` name the system Groups by kind, whatever they are currently named. A Collection created without a Group joins `@default`. A Collection created with `--conn-file` joins `@sources` for a source Connection or `@destinations` for a destination Connection.
 
 Custom Groups can be created, renamed, and deleted within a Project.
 
@@ -1231,7 +1233,11 @@ For example, `orders`, `orders@HEAD`, and `sales/orders@HEAD` all reference the 
 | `orders@HEAD^` | The version immediately before `HEAD`. |
 | `orders@HEAD~3` | The version three versions before `HEAD`. |
 | `orders@INITIAL` | The first Table version. |
+| `orders@INITIAL~2` | The version two versions after the first. |
 | `orders@NEW` | All versions committed since the Function's previous run. |
+| `orders@NEW:10` | The oldest ten versions committed since the Function's previous run. |
+| `orders@<id>..NEW` | All versions committed since the Function's previous run, without the versions older than `<id>`. |
+| `orders@INITIAL~1..NEW:10` | The oldest ten versions committed since the Function's previous run, without the Table's first version. |
 | `orders@HEAD~3..HEAD` | The four most recent versions, including `HEAD`. |
 | `orders@INITIAL..HEAD` | All existing versions, from the first to the latest. |
 | `orders@HEAD,HEAD~2` | A list containing the latest version and the version two versions before it. |
@@ -1265,6 +1271,10 @@ The special reference `@NEW` returns all versions committed since the Function's
 ## `None` as input
 
 Tabsdata Functions generally accept a `TableFrameSpec`, or a `TableFramesSpec` for a list of frames as input. A `TableFrameSpec` represents tabular data, similar to a Polars `LazyFrame`. Functions can also receive `None`, depending on the Function type and whether data is available.
+
+note
+
+Build expressions with the TableFrame API in `tabsdatak.tableframe`, such as `col`, `lit` and `when`, not with `polars`. A Polars expression passed to the TableFrame API raises a `FutureWarning` at the line that passes it. A future release will reject it. A Polars expression skips what the TableFrame API adds: a Polars wildcard, for example, also selects the internal `$td.*` columns. `from_polars` is unaffected.
 
 ### `None` vs. an empty `TableFrame`
 
@@ -1311,6 +1321,17 @@ Transformers and Subscribers can use `@NEW` to request all Table versions commit
 
 If no new versions have been committed, Tabsdata passes an empty list (`[]`) instead of `None`.
 
+**Leaving out older versions and capping a run**
+
+A start before `NEW` leaves out the Table's older versions:
+
+-   `@<id>..NEW` leaves out the versions older than `<id>`, a version ID listed by `tdk table versions`.
+-   `@INITIAL~<k>..NEW` leaves out the Table's first `<k>` versions.
+
+`@NEW:<n>` reads only the oldest `<n>` versions the Function has not read yet. The remaining versions wait, in order, for the Function's next run. Only a trigger starts that run. `:<n>` also follows a start, as in `orders@INITIAL~1..NEW:10`.
+
+Each of these references passes a list of `TableFrame` objects. The parameter must be a `TableFramesSpec`, even for `@NEW:1`.
+
 **Handling empty `@NEW` inputs**
 
 A Transformer can execute even when no new versions are available for one of its `@NEW` inputs. This can happen when another input triggers the Function, when a scheduled trigger runs, or when the Function is executed manually.
@@ -1349,7 +1370,7 @@ Functions are registered individually using `tdk fn register`. Because a Functio
 
 Functions can begin executing as soon as their triggers are activated, meaning a Publisher might commit new Table versions before the rest of the pipeline has been registered.
 
-However, these versions are not lost. Functions reading from `@NEW` receive all Table versions committed since their previous execution. For Functions that have never run, this includes every existing Table version, ordered from oldest to newest. Keep in mind that registering a Function does not automatically trigger its first execution. For Table-triggered Functions, another commit to one of their trigger Tables is required.
+However, these versions are not lost. Functions reading from `@NEW` receive all Table versions committed since their previous execution. For Functions that have never run, this includes every existing Table version, ordered from oldest to newest. To leave out the versions committed before the Function was registered, read the Table at `@<id>..NEW` or `@INITIAL~<k>..NEW`. See [Leaving out older versions and capping a run](#special-cases-new-and-version-ranges). Keep in mind that registering a Function does not automatically trigger its first execution. For Table-triggered Functions, another commit to one of their trigger Tables is required.
 
 This is generally not an issue for Publishers using a `CronTrigger`, since they only execute on their configured schedule. Stream Publishers, however, begin consuming data immediately after registration.
 
@@ -1416,6 +1437,12 @@ tdk fn register --coll <collection_name> --path <path_to_python_file>::<function
 ```
 
 Pass `--update` when the same command should update an existing Function with that name. Registration records the definition; it does not execute the Function.
+
+With `--update`, `--reset-state` and `--reset-stage` reset the Function's state or stage, as `tdk fn update` does. Both options are refused without `--update`. They do nothing when the command registers a new Function.
+
+`--local-pkg <dir>` adds a directory of shared modules to the Function's bundle. The modules are importable both when `tdk` imports the Function and when the Function runs, by their own names (`import helpers` for `helpers.py`). `--local-pkg` takes a single directory. That directory must be outside the Function's own source tree and hold no module that the source tree also has.
+
+Registration is refused when the Function would close a trigger loop or a transaction loop. See [Table Commit Triggers](https://docs.tabsdata.com/guide/triggers/table-commit).
 
 See [Register a Function](https://docs.tabsdata.com/tutorials/managing-functions/register) for the full procedure.
 
@@ -2257,11 +2284,13 @@ The version can be used to select a specific version or set of versions of the T
 -   `HEAD` selects the latest version. A version committed with `None` reads as the last version that had data.
 -   `HEAD^` selects the version immediately before `HEAD`.
 -   `HEAD~N` selects a version relative to `HEAD`.
--   `INITIAL` selects the first version.
+-   `INITIAL` selects the first version, `INITIAL^` the second and `INITIAL~N` the version N after the first.
 -   A specific version ID selects that version.
 -   Comma-separated version IDs select multiple versions.
 -   `a..b` selects a range of versions.
 -   `NEW` selects every version committed since the Function's previous run, oldest first, as a list. On the Function's first run, it selects every version the Table has. It includes versions committed with `None`, which read as the previous data. It is an empty list when no version was committed. See [Registering Functions in a pipeline](https://docs.tabsdata.com/guide/functions/#registering-functions-in-a-pipeline).
+-   `NEW:M` selects the oldest `M` of those versions. The rest wait, in order, for the Function's next run.
+-   `<id>..NEW` and `INITIAL~N..NEW` leave out the versions older than the version `<id>`, or the Table's first `N` versions. Either takes `:M` too. The start is a version ID or `INITIAL`, never `HEAD`, so it does not move as new versions are committed.
 
 | Table reference | Table state | Function input |
 | --- | --- | --- |
@@ -2276,10 +2305,31 @@ The version can be used to select a specific version or set of versions of the T
 | `persons@NEW` | `[v1, v2 ǀ None, v4]` | `[v2, v4]` |
 | `persons@NEW` | `[ǀ v1, v2]` | `[v1, v2]` |
 | `persons@NEW` | `[v1, v2 ǀ]` | `[]` |
+| `persons@NEW:2` | `[v1 ǀ v2, v3, v4]` | `[v2, v3]` |
+| `persons@INITIAL~1..NEW` | `[ǀ v1, v2, v3]` | `[v2, v3]` |
+| `persons@<id of v3>..NEW:1` | `[v1 ǀ v2, v3, v4]` | `[v3]` |
 
 If no version is specified, the Function reads from `HEAD`.
 
 `HEAD` is resolved when the execution plan starts. A Table the same plan writes, but not upstream of the Function's triggers, resolves to its version from before the plan; `HEAD^`, `HEAD~N` and ranges shift back the same way. See [Table Commit Triggers](https://docs.tabsdata.com/guide/triggers/table-commit#table-commit-triggers-and-dependency-configuration).
+
+Each version is delivered once to each Function reading the Table at `NEW`: a recovered run keeps the versions it read, and the versions of a cancelled run go to the Function's next run.
+
+### Cancelled versions
+
+A version whose run is cancelled counts for no reference. `HEAD` falls back to the version before it, `HEAD~N` and `INITIAL~N` count only the versions left, ranges and `NEW` skip it, and a reference naming it by ID fails because the version is not found.
+
+Cancelling a run also cancels every unfinished run that read its versions, and every later run of the same Function, including the runs writing the Table's later versions. A version is therefore always the Table's newest when it is cancelled, and the versions before it keep their positions.
+
+Try the references on an example Table. Run a reference to see what it reads, add versions, and click a version to cancel it:
+
+persons@NEW:2
+
+`[dv-3, dv-4]`The oldest two versions the function has not read yet. The rest wait for the next run.Consumes up to dv-4.
+
+-   run 1: NEW -> \[dv-1, dv-2\]
+
+read by the next runconsumedbefore the startcancelled (click a version)
 
 Tables can also be referenced across Collections within the same Project. Tables in another Project cannot be referenced.
 
@@ -2550,6 +2600,7 @@ Each connector's page covers its connection fields and the options of its classe
 
 | Connector | Publisher | Stream publisher | Subscriber |
 | --- | --- | --- | --- |
+| [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift) |  |  | `RedshiftDest` |
 | [Amazon S3](https://docs.tabsdata.com/guide/connectors/amazon-s3) | `S3Src` |  | `S3Dest` |
 | [Apache Druid](https://docs.tabsdata.com/guide/connectors/druid) |  |  | `DruidDest` |
 | [AWS Glue](https://docs.tabsdata.com/guide/connectors/aws-glue) |  |  | `AwsGlueDest` |
@@ -2576,7 +2627,7 @@ Each connector's page covers its connection fields and the options of its classe
 
 note
 
-The Oracle and Postgres connectors need a database driver that Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add the driver to your Tabsdata server.
+The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector need a database driver that Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add the driver to your Tabsdata server.
 
 ## Other systems
 
@@ -2590,7 +2641,7 @@ To connect a system that has no built-in connector, write a custom connector. Se
 
 Source: https://docs.tabsdata.com/guide/connectors/schema-evolution
 
-Every table destination takes a `schema_evolution` setting that decides what happens when a write brings a column the destination table does not have, or a value type wider than the column's. The table destinations are Databricks, Snowflake, BigQuery, AWS Glue, ClickHouse, StarRocks, Postgres, MySQL, MariaDB, Microsoft SQL Server, Oracle and Db2. The same two values apply to append, replace and merge on all of them, but what each one does differs by destination. Druid cannot enforce a schema, so `"update"` is its only value and its default.
+Every table destination takes a `schema_evolution` setting that decides what happens when a write brings a column the destination table does not have, or a value type wider than the column's. The table destinations are Databricks, Snowflake, BigQuery, Redshift, AWS Glue, ClickHouse, StarRocks, Postgres, MySQL, MariaDB, Microsoft SQL Server, Oracle and Db2. The same two values apply to append, replace and merge on all of them, but what each one does differs by destination. Druid cannot enforce a schema, so `"update"` is its only value and its default.
 
 ## Policies
 
@@ -2616,13 +2667,14 @@ What each destination does with a new or wider column, and how it carries out `r
 | Databricks | Fails in `COPY INTO` (`DATABRICKS_9`) | Schema follows the batch | Refused before the `MERGE` (`SQL_COMMON_10`) | Append: `mergeSchema` and `delta.enableTypeWidening`. Merge: `MERGE WITH SCHEMA EVOLUTION` and widening | `CREATE OR REPLACE … read_files() LIMIT 0`, then `COPY INTO` | No |
 | Snowflake | Refused before `COPY` | Refused: the schema check runs before the `TRUNCATE` | Refused | Append and replace: native `ENABLE_SCHEMA_EVOLUTION`, adds columns and makes columns nullable. Merge: Iceberg engine, set in `dest_cfg`; `ALTER` adds columns and widens `VARCHAR` length and `NUMBER` precision | `TRUNCATE`, then `COPY INTO`; the table definition is kept | No |
 | BigQuery | Fails in the load job (`BIGQUERY_7`) | Schema replaced | Refused | Append and replace: native, adds columns and relaxes `REQUIRED`, never widens. Merge: Iceberg engine, set in `dest_cfg`; `ALTER` adds and widens, and `REQUIRED` stays `REQUIRED` | `WRITE_TRUNCATE` load job | Yes |
+| Redshift | Refused before the load on a new column (`SQL_COMMON_10`). A wider type is written when its values fit the column, and fails the write when one does not. A missing column is NULL | Same check; the table and its definition are kept | Same check | Adds columns. Lengthens a `VARCHAR` too short for the batch to `VARCHAR(65535)`. No other type is widened. The `VARCHAR` change runs before the write's transaction and stays if the write fails | `DELETE` of every row, then `COPY`; the table, its grants and its views are kept. With `transactional=False`, `TRUNCATE`, then `COPY` | Inside `transactional` |
 | AWS Glue | A new column is refused before the upload (`SQL_COMMON_10`). A wider type is written when its values fit the column, and fails the write when one does not. A missing column is NULL | Same check, before the table is emptied | Not supported | Iceberg's own schema update: adds columns and widens types | Removes every row and adds the batch in one Iceberg commit; the table and its columns are kept | Yes |
 | ClickHouse | Refused before the load on a new column, a wider type whose values do not fit, or a NULL into a non-`Nullable` column. Column order is ignored, a narrower type fits, a missing column is NULL | Schema follows the batch | Not supported | Adds `Nullable` columns, makes columns nullable, widens `Int8` up to `Int64`, `UInt` likewise, and `Float32` to `Float64` | Stage, `DROP TABLE IF EXISTS`, `CREATE … MergeTree() ORDER BY tuple()`, `INSERT` by name | No |
 | StarRocks | Refused before the load on a new column, or a wider type whose values do not fit. A missing column gets its default or NULL | Same check, then `TRUNCATE` and `INSERT`; the table must exist | Not supported | `ADD COLUMN … NULL`; `MODIFY COLUMN` widens integers, `FLOAT` to `DOUBLE`, `VARCHAR` and `DECIMAL`, waiting up to 30 minutes for the `ALTER` job | `TRUNCATE`, then `INSERT … SELECT FROM FILES()` | No |
 | Druid | Refused at registration | Refused at registration | Not supported | The default and only value: schema discovery adds columns, and a missing column reads as NULL | `index_parallel` with `dropExisting` over 1970 to 2100 | Per datasource |
 | Postgres, MySQL, MariaDB, SQL Server, Oracle, Db2 | Refused on a new column, or a wider type whose values do not fit (`SQL_COMMON_10`) | Schema follows the batch | Not supported | `ALTER TABLE … ADD`; widens integers, decimals and floats by digits or width. Db2 then runs `REORG`. No drops, and no retyping of non-number columns | `DROP TABLE IF EXISTS`, then the table is created on write | Postgres, SQL Server and Db2: inside `transactional`. MySQL, MariaDB and Oracle: no, and their `update` `ALTER`s commit implicitly |
 
-A write to several tables runs one table after another and is not atomic across tables, except on the relational destinations with `transactional=True`. The Databricks and BigQuery merge staging tables are real tables named `<target>_<8 hex characters>`, created next to the target; only Snowflake's is `TEMPORARY`.
+A write to several tables runs one table after another and is not atomic across tables, except on Redshift and the relational destinations with `transactional=True`. The Databricks and BigQuery merge staging tables are real tables named `<target>_<8 hex characters>`, created next to the target; only Snowflake's is `TEMPORARY`.
 
 ## Type widening under `update`
 
@@ -2632,6 +2684,7 @@ Each destination widens only these types:
 | --- | --- |
 | Snowflake | `VARCHAR` length and `NUMBER` precision, on merge |
 | BigQuery | `INT64` to `BIGNUMERIC` to `FLOAT64`, on merge |
+| Redshift | `VARCHAR` length, to `VARCHAR(65535)` |
 | AWS Glue | `int` to `long`, `float` to `double`, and decimal precision |
 | ClickHouse | Integers up to 64 bits, signed and unsigned, and `Float32` to `Float64` |
 | StarRocks | Integers, `FLOAT` to `DOUBLE`, `VARCHAR` and `DECIMAL` |
@@ -2647,6 +2700,7 @@ Under `"update"`, a destination changes the table in one of two ways. Native sch
 | --- | --- | --- |
 | Databricks | Native | Native |
 | Snowflake, BigQuery | Native | Iceberg, set in `dest_cfg` |
+| Redshift | Iceberg | Iceberg, always; there is no engine setting |
 | ClickHouse, StarRocks, Postgres, MySQL, MariaDB, SQL Server, Oracle, Db2 | Iceberg | Not supported |
 | AWS Glue | Native, Iceberg's own schema update | Not supported |
 | Druid | Native | Not supported |
@@ -2711,7 +2765,7 @@ On ClickHouse, an unknown `obstore.*` key fails the write.
 
 # Merging into SQL destinations
 
-> How Subscriber Functions apply inserts, updates, and deletes to Snowflake, BigQuery, and Databricks tables.
+> How Subscriber Functions apply inserts, updates, and deletes to Snowflake, BigQuery, Databricks, and Amazon Redshift tables.
 
 Source: https://docs.tabsdata.com/guide/functions/sql-merge
 
@@ -2719,7 +2773,7 @@ When Subscribing data, you may need to dynamically update, delete, and insert re
 
 Tabsdata supports **sql merge** writes. Users can specify key columns to match records and an operation column that tells Tabsdata whether to insert, update, or delete each row. The Subscriber returns the changes, and the connector applies them to the destination table.
 
-Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake), [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery), and [Databricks](https://docs.tabsdata.com/guide/connectors/databricks) connectors.
+Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake), [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery), [Databricks](https://docs.tabsdata.com/guide/connectors/databricks), and [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift) connectors. The Redshift page covers its own merge modes and schema evolution.
 
 ## Merge configuration
 
@@ -2901,7 +2955,586 @@ Tabsdata checks the configuration before writing and validates the incoming data
 | No shared data columns between the batch and destination | Runtime error. |
 | Several incoming columns match the same configured column name | Runtime error. |
 
-For field definitions, see the `MergeCfg` API reference for [Snowflake](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake), [BigQuery](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-bigquery), and [Databricks](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-databricks).
+For field definitions, see the `MergeCfg` API reference for [Snowflake](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake), [BigQuery](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-bigquery), [Databricks](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-databricks), and [Redshift](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-redshift).
+
+---
+
+# Amazon Redshift
+
+> Reference for the Tabsdata Amazon Redshift connector.
+
+Source: https://docs.tabsdata.com/guide/connectors/redshift
+
+Use the `RedshiftDest` connector to write data from a Tabsdata table into Amazon Redshift.
+
+The Redshift connector is a write-only connector. It stages your Tabsdata tables as Parquet files in an Amazon S3 bucket. Redshift then loads the staged files into your Redshift tables with `COPY`. Rows are loaded in bulk, not inserted one by one. The connector works with both a provisioned cluster and a Redshift Serverless workgroup.
+
+Refresher on Connector Usage
+
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Redshift as three distinct layers.
+
+**Layer 1: Connector Layer**
+
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of data integration, defining the logic for transporting data between Tabsdata and other systems.
+
+**Layer 2: Function Layer**
+
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
+
+**Layer 3: Connection Layer**
+
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
+
+In order to use a connector, the following steps must be completed:
+
+1.  Create a Tabsdata connection to your Redshift cluster or workgroup in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the Redshift connector and the connection created in the previous step to write into Redshift.
+
+## Before you start
+
+-   Ensure the endpoint of the cluster or workgroup is reachable from Tabsdata.
+-   Ensure the Redshift database and schema already exist. Tabsdata can create new Redshift tables if they don't exist but cannot create databases or schemas.
+-   Ensure an S3 staging bucket exists in the same AWS region as the cluster or workgroup. Redshift loads Parquet files only from a bucket in its own region.
+-   Ensure you have an access key ID and a secret access key.
+-   Ensure an IAM role is attached to the cluster or to the Serverless namespace.
+-   Ensure the appropriate permissions are granted. See [Permissions](#permissions).
+
+## Redshift Connection Setup
+
+In order for a subscriber to successfully write data to Redshift, Tabsdata needs to know what Redshift cluster or workgroup to connect to and what credentials to use. This data is provided through a connection.
+
+A **connection** is a `.yaml` document that is bound to your subscriber's collection and contains the credentials for your Redshift cluster or workgroup. Tabsdata functions within that collection use the connection to access Redshift at runtime.
+
+conn-redshift.yaml
+
+```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.redshift:RedshiftDestConn
+spec:
+  host: 'warehouse.abc123.us-east-1.redshift.amazonaws.com'
+  database: 'analytics'
+  credentials:
+    kind: awsAccessSecretKeyCredentials
+    apiVersion: '1.0'
+    type: tabsdatak.conn.common.types:AwsAccessSecretKey
+    spec:
+      access_key_id: 'secret:AKIAIOSFODNN7EXAMPLE'
+      secret_access_key: 'secret:wJalrXUtnFEMI0EXAMPLEKEY'
+  staging:
+    kind: redshiftS3Location
+    apiVersion: '1.0'
+    type: tabsdatak.conn.redshift:S3Location
+    spec:
+      bucket: 'acme-stage'
+      region: 'us-east-1'
+      base_path: '/tabsdata'
+  copy_role: 'arn:aws:iam::123456789012:role/redshift-copy'
+```
+
+-   required
+    
+-   optional
+    
+-   required
+    
+-   required
+    
+-   required
+    
+-   optional
+    
+-   required
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+
+### Provisioned cluster or Serverless workgroup
+
+The connector tells a provisioned cluster from a Serverless workgroup by the host. A host ending in `.redshift-serverless.amazonaws.com` is a Serverless workgroup. Any other host is a provisioned cluster. A provisioned cluster also needs `cluster_identifier` and `db_user`. A Serverless workgroup ignores both.
+
+For a Serverless workgroup behind a custom domain name or a VPC endpoint, mark the connection as Serverless in `conn_cfg`:
+
+```yaml
+conn_cfg:
+  redshift_connector.is_serverless: true
+  redshift_connector.serverless_work_group: my-workgroup
+  redshift_connector.serverless_acct_id: '123456789012'
+```
+
+### Connection parameters
+
+parameter
+
+`host`strrequired
+
+Endpoint of the cluster or the Serverless workgroup.
+
+parameter
+
+`port`stroptionaldefault: 5439
+
+Port of the endpoint.
+
+parameter
+
+`database`strrequired
+
+Database the connector connects to and writes into. It must exist.
+
+parameter
+
+`credentials`AwsAccessSecretKeyrequired
+
+AWS access key ID and secret access key. The connector uses this one key to sign in to Redshift and to write to the staging bucket. It is the only credential type. There is no user and password sign-in. See [Permissions](#permissions).
+
+For temporary AWS credentials, set the session token in `conn_cfg` twice, once for each library: `redshift_connector.session_token` and `boto3.aws_session_token`.
+
+parameter
+
+S3Locationrequired
+
+S3 location used as the Parquet staging area for `COPY`. It has no credentials of its own. The connector uses the connection's `credentials`.
+
+parameter
+
+`staging.bucket`strrequired
+
+S3 bucket name.
+
+parameter
+
+`staging.region`strrequired
+
+AWS region of the bucket. It must also be the region of the cluster or workgroup.
+
+parameter
+
+`staging.base_path`stroptionaldefault: /
+
+Object-key prefix from the bucket root. It starts with `/` and has no trailing `/`.
+
+parameter
+
+`schema`stroptionaldefault: public
+
+Schema of a table named without one. It must exist.
+
+parameter
+
+`copy_role`strrequired
+
+IAM role Redshift reads the staged files with: its ARN (`arn:aws:iam::<account>:role/<name>`), or `default` for the default role of the cluster or namespace. See [COPY role](#copy-role).
+
+parameter
+
+`cluster_identifier`stroptional
+
+Identifier of the provisioned cluster. Required for a provisioned cluster. Without it, the write fails when it connects, with an error naming the missing field. A Serverless workgroup ignores it. The run then logs a warning.
+
+parameter
+
+`db_user`stroptional
+
+Database user the session signs in as. Required for a provisioned cluster. Without it, the write fails when it connects, with an error naming the missing field. A Serverless workgroup ignores it. The run then logs a warning.
+
+parameter
+
+`entity_whitelist`list\[str\]optional
+
+A YAML list of regular expressions that whitelist the Redshift tables Tabsdata has access to (currently not live).
+
+parameter
+
+`conn_cfg`dictoptional
+
+Settings for the libraries the connector uses. A key starts with the name of the library it is for. The connector removes that prefix before it passes the value on.
+
+| Prefix | Passed to | Typical keys |
+| --- | --- | --- |
+| `redshift_connector.` | The Redshift driver's `connect` | `timeout`, `sslmode`, `tcp_keepalive`, `application_name`, `session_token`, `is_serverless` |
+| `boto3.` | The S3 client | `endpoint_url`, `verify`, `aws_session_token` |
+| `botocore.` | The S3 client's `Config` | `retries`, `connect_timeout`, `read_timeout`, `max_pool_connections`, `proxies` |
+
+A key with any other prefix is refused at registration. So is a key for a value the connector sets from the connection's own fields: the host, port, database, access key, region, `cluster_identifier` and `db_user`.
+
+### Connection Setup Instructions
+
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type redshift-bulk-out --file conn-redshift.yaml
+    ```
+    
+2.  Edit the file with your Redshift details and credentials, then validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-redshift.yaml
+    ```
+    
+3.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name redshift_out --conn-file conn-redshift.yaml
+    
+    # update an existing collection
+    tdk collection update --name redshift_out --conn-file conn-redshift.yaml
+    ```
+    
+
+More on connections and collections
+
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a key, run `tdk collection update --name redshift_out --conn-file conn-redshift.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   `tdk connection validate` checks YAML syntax only. The connector does not connect to Redshift or S3 when the collection is created. Connection errors surface when the subscriber runs.
+
+## Redshift Subscriber Setup
+
+Once your Connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata Tables you want to write and which Redshift Tables you want to write them into.
+
+write\_orders.py
+
+```python
+from tabsdatak.api import subscriber
+from tabsdatak.conn.redshift import RedshiftDest
+
+@subscriber(
+    destination=RedshiftDest(
+        tables=[
+            "orders",
+        ],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders):
+    return orders
+```
+
+-   required
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+
+### Subscriber parameters
+
+parameter
+
+`tables`list\[str\]required
+
+Redshift destination tables, one for each value the function returns, in order. A name is `table` or `schema.table`. A name without a schema uses the connection's `schema`. Every write goes to the connection's database. There is no three-part name.
+
+Double-quote a part that has special characters: `'"my table"'`. Redshift lower-cases every name, quoted or not. `Orders`, `orders` and `"ORDERS"` are the same table. Naming the same table twice is refused at registration. See `redshift.case_sensitive_identifiers` under [`dest_cfg`](#subscriber-parameters) for the exception.
+
+parameter
+
+`if_table_exists`stroptional
+
+Subscriber write mode if the Redshift table already exists. The mode applies to every table in `tables`. To replace some tables and append to others, use two subscribers.
+
+Options
+
+-   `"append"`defaultAdds rows.
+-   `"replace"`Deletes the Redshift table's rows and loads the new ones. The table is kept, with its definition, its grants and the views over it.
+-   `"merge"`Applies inserts, updates, and deletes by key. Needs `merge_cfg`. See [Merge Configuration](#merge-configuration).
+
+parameter
+
+`schema_evolution`stroptional
+
+Write behavior when the Tabsdata table and Redshift table schemas differ. See [Schema evolution](#schema-evolution).
+
+Options
+
+-   `"strict"`defaultRefuses a batch with a column the Redshift table lacks.
+-   `"update"`Adds the new column. A `VARCHAR` column too short for the batch is lengthened to `VARCHAR(65535)`.
+
+parameter
+
+list\[MergeCfg\]optional
+
+Required for `if_table_exists="merge"` and refused with any other mode. A list of `MergeCfg`, one for each table in `tables`, in the same order. See [Merge Configuration](#merge-configuration).
+
+parameter
+
+`merge_cfg.on`list\[str\]required
+
+Key columns that rows are matched by. Each column must exist in both the Tabsdata table and the Redshift table.
+
+parameter
+
+`merge_cfg.op_column`strrequired
+
+Column holding each row's operation marker, in upper or lower case. The connector reads this column but never writes it. The Redshift table does not get it.
+
+Options
+
+-   `i``Insert`. Inserts the row. See [`redshift.merge_mode`](#merge-mode) for a key already in the Redshift table.
+-   `u``Update`. Updates the row matching its key. See [`redshift.merge_mode`](#merge-mode) for a key not in the Redshift table.
+-   `d``Delete`. Deletes the row matching its key.
+-   `l``Load`. Reloads the Redshift table from the rows that follow.
+-   `t``Truncate`. Empties the current Redshift table.
+
+parameter
+
+`watermark_column`stroptional
+
+Enables retry tolerance to avoid duplicate writes to Redshift tables. Defines the column in the Redshift table that stores the Tabsdata transaction ID for each written row. If the Redshift table already contains that transaction ID when the function runs, Tabsdata skips the write. Tabsdata adds this column to the Redshift table even if `schema_evolution` is set to `"strict"`. Rows written before the column existed keep `NULL`. This option works with `"append"` and `"merge"`. It is unavailable in `"replace"` mode.
+
+parameter
+
+`transactional`booloptional
+
+Whether the subscriber's tables are written in one transaction.
+
+Options
+
+-   `True`defaultWrites every table of the subscriber in one transaction. Readers see all the tables as they were until all of them are written. A failed write leaves every table as it was, including a table or a column the write created.
+-   `False`Commits each statement as it runs. A failure leaves the tables written so far as written. A `"replace"` empties the table with `TRUNCATE`, which is faster and frees the space at once. Readers see the empty table until the load finishes. A failed load leaves the table empty.
+
+parameter
+
+`dest_cfg`dictoptional
+
+Additional destination configuration.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `redshift.logging_level` | `logging.ERROR` | Logging level of the connector and of the Redshift driver. |
+| `redshift.staging_file_mb` | `100` | Size in megabytes, from 1 to 1024, at which a staged Parquet file is closed. Redshift loads a table's files in parallel. Several files load faster than one large file. |
+| `redshift.case_sensitive_identifiers` | `False` | Whether table and column names keep their case. |
+| `redshift.merge_mode` | `"redshift"` | How a merge writes inserts and updates: `"redshift"` or `"sql"`. See [Merge mode](#merge-mode). |
+
+At the start of every write, the connector sets Redshift's `enable_case_sensitive_identifier` for its own session to the value of `redshift.case_sensitive_identifiers`. The user's or the database's default does not apply.
+
+-   With `False`, every table and column name is lower-cased. A batch column `OrderId` writes to the Redshift column `orderid`. A batch with both `Id` and `ID` is refused, because the two are one column.
+-   With `True`, a batch column keeps its case. So does a double-quoted table, schema, merge column or watermark column. A name written without quotes is still lower-cased, as Redshift does itself.
+
+warning
+
+Do not change `redshift.case_sensitive_identifiers` on an existing destination. With `True`, a batch column `OrderId` no longer matches an existing `orderid` column.
+
+### Subscriber Setup Instructions
+
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your Redshift Connection:
+    
+    ```bash
+    tdk fn register --coll redshift_out --path write_orders.py::write_orders
+    ```
+    
+
+Tables vs Tableframes
+
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
+
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
+
+## Subscriber Write Behavior
+
+The `if_table_exists` argument controls how Tabsdata writes to an existing Redshift table.
+
+-   `"append"` (default) adds rows to the existing table.
+-   `"replace"` deletes the existing table's rows, then writes the incoming rows. The table keeps its definition, its grants and the views over it.
+-   `"merge"` inserts, updates, deletes, loads, or truncates each row based on the value in an `op_column`. 
+
+If the destination table doesn't exist when the subscriber runs, Tabsdata creates it with no distribution key and no sort key. Every column is nullable. Every text column is `VARCHAR(65535)`. To get keys, encodings, narrower columns or constraints, create the Redshift table manually before the subscriber's first run. Tabsdata writes an existing table by column name and never recreates it.
+
+During runtime, the subscriber stages each Tabsdata table as Parquet files in a staging folder of its own, `<base_path>/<function id>/`. A table's files are named `<transaction id>_<n>_<part>.parquet`. A `<transaction id>_<n>.manifest` file beside them lists them. Redshift then loads the files with `COPY`. Before every write, the staging folder is emptied of anything a failed run left behind. It is emptied again after every write, whether the write succeeded or failed. Nothing else under `base_path` is touched. Several subscribers can share one `base_path`.
+
+A value returned as `None` leaves its Redshift table untouched. A batch with no rows stages nothing. A `"replace"` with an empty batch empties the table.
+
+When Redshift aborts a transaction for a conflict with another writer, the run fails. Tabsdata does not retry it automatically. The run can be rerun.
+
+tip
+
+Each run cleans up the staging folder of the previous one. An S3 lifecycle rule on the staging path also removes files left behind by a crash.
+
+## Merge Configuration
+
+`if_table_exists="merge"` can be used to apply inserts, updates, deletes, loads, and truncates row by row when subscribing a Tabsdata Table. Merge mode requires an additional `merge_cfg` argument, which specifies the primary key column used to match rows (`on`) and the column that tells Tabsdata which operation to apply to each row (`op_column`).
+
+```python
+from tabsdatak.api import subscriber, TableFrameSpec
+from tabsdatak.conn.redshift import MergeCfg, RedshiftDest
+
+
+@subscriber(
+    destination=RedshiftDest(
+        tables=["customers"],
+        if_table_exists="merge",
+        merge_cfg=[MergeCfg(on=["customer_id"], op_column="op")],
+    ),
+    input_tables=["capture/customer_changes"],
+)
+def load_customers(changes: TableFrameSpec) -> TableFrameSpec:
+    return changes
+```
+
+Redshift does not enforce primary key or unique constraints. A merge matches rows by the keys in `merge_cfg`, not by a table constraint.
+
+A merge evolves the Redshift table with `schema_evolution="update"` and needs no other setting. The connector always evolves the table itself. It has no `schema_evolution_engine` key. A `dest_cfg` that sets one is refused. See [Merging into SQL destinations](https://docs.tabsdata.com/guide/functions/sql-merge) for more information.
+
+### Merge mode
+
+Redshift's `MERGE` cannot tell an insert from an update. The `redshift.merge_mode` key of `dest_cfg` decides how a merge writes the rows marked `i` and `u`:
+
+| Incoming row | `"redshift"` (default) | `"sql"` |
+| --- | --- | --- |
+| `i`, key not in the table | Inserted | Inserted |
+| `i`, key already in the table | Row updated | Skipped |
+| `u`, key in the table | Updated | Updated |
+| `u`, key not in the table | Row inserted | Skipped |
+| `d` | Deleted | Deleted |
+
+-   `"redshift"` runs one `MERGE` statement, which is what AWS recommends.
+-   `"sql"` runs an `UPDATE` and an `INSERT` instead. It behaves exactly like a merge on Snowflake, BigQuery or Databricks.
+
+The two modes differ only when the change feed and the Redshift table disagree, for example after a replayed batch. Any other value is refused at registration with `REDSHIFT_31`.
+
+### Schema evolution
+
+The `schema_evolution` parameter decides write behavior when the Tabsdata Table and Redshift Table schemas diverge:
+
+-   `"strict"` mode fails the function run with `SQL_COMMON_10` if the Tabsdata Table has a column the Redshift Table lacks. The `watermark_column` is the exception: Tabsdata adds it under either setting.
+-   `"update"` adds the new column. A `VARCHAR` column too short for the batch is lengthened to `VARCHAR(65535)`.
+
+Both settings apply to every `if_table_exists` mode.
+
+Under both settings, a column the Redshift Table has and the Tabsdata Table lacks is written as `NULL`. A merge keeps the stored value in the rows it updates. A column is never dropped, narrowed or reordered. When the Tabsdata Table column has a wider type than the Redshift Table column, such as a 64-bit integer written into an `INTEGER` column, the write goes ahead if every value fits the column. It is refused if one value does not.
+
+Redshift can only change the length of a `VARCHAR`. No other column type is ever widened, under either setting.
+
+Lengthening a `VARCHAR` happens before the write's transaction, because Redshift refuses it inside one. If the write then fails, the column stays lengthened. A new column is added inside the transaction and is rolled back with it.
+
+## Data types
+
+A table the connector creates, and a column it adds, take these Redshift types. An existing table keeps its own types.
+
+| Tabsdata type | Redshift type | Note |
+| --- | --- | --- |
+| Boolean | `BOOLEAN` |  |
+| Int8, Int16 | `SMALLINT` | Redshift has no one-byte integer. |
+| Int32 | `INTEGER` |  |
+| Int64 | `BIGINT` |  |
+| UInt8 | `SMALLINT` | An unsigned integer lands in the next wider signed type. |
+| UInt16 | `INTEGER` |  |
+| UInt32 | `BIGINT` |  |
+| UInt64 | `DECIMAL(20,0)` |  |
+| Float32 | `REAL` |  |
+| Float64 | `DOUBLE PRECISION` |  |
+| Decimal(p, s) | `DECIMAL(p,s)` | Precision up to 38. |
+| String, Categorical, Enum | `VARCHAR(65535)` | A value longer than 65535 bytes fails the load. |
+| Binary | `VARBYTE(16777216)` |  |
+| Date | `DATE` |  |
+| Datetime | `TIMESTAMP` | Microseconds. Nanoseconds are cut off. |
+| Datetime with time zone | `TIMESTAMPTZ` | Microseconds. |
+| Time | `TIMESTAMP` | Redshift cannot load a time of day from Parquet. A time lands on the date 1970-01-01. `09:30:15` reads back as `1970-01-01 09:30:15`. |
+| Duration | `BIGINT` | The count of microseconds. |
+| List, Struct | `SUPER` | Loaded as JSON, such as `[1,2]` or `{"a":1}`. |
+
+## Permissions
+
+A write involves the IAM identity of the access key, a database user and the COPY role. The IAM identity signs in to Redshift and writes the staged files. The database user runs the write's statements. The COPY role is the IAM role Redshift reads the staged files with.
+
+### Access key
+
+The IAM identity of the access key requests temporary database credentials to sign in to Redshift:
+
+| Target | Action | Resource |
+| --- | --- | --- |
+| Provisioned cluster | `redshift:GetClusterCredentials` | `arn:aws:redshift:<region>:<account>:dbuser:<cluster>/<db_user>` |
+| Provisioned cluster | `redshift:GetClusterCredentials` | `arn:aws:redshift:<region>:<account>:dbname:<cluster>/<database>` |
+| Serverless workgroup | `redshift-serverless:GetCredentials` | The workgroup |
+
+The same identity writes to the staging bucket:
+
+| Action | Resource | Needed for |
+| --- | --- | --- |
+| `s3:PutObject` | `arn:aws:s3:::<bucket>/<base_path>/*` | Uploading the staged files and their manifest |
+| `s3:DeleteObject` | `arn:aws:s3:::<bucket>/<base_path>/*` | Cleaning the staging folder |
+| `s3:ListBucket` | `arn:aws:s3:::<bucket>` | Listing the staging folder to clean it, and checking the bucket's region |
+
+A minimal policy for a provisioned cluster:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "redshift:GetClusterCredentials",
+      "Resource": [
+        "arn:aws:redshift:REGION:ACCOUNT:dbuser:CLUSTER/DB_USER",
+        "arn:aws:redshift:REGION:ACCOUNT:dbname:CLUSTER/DATABASE"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::BUCKET/BASE_PATH/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::BUCKET"
+    }
+  ]
+}
+```
+
+For a Serverless workgroup, replace the first statement with `redshift-serverless:GetCredentials` on the workgroup.
+
+No database password is stored anywhere. The Redshift driver asks AWS for temporary database credentials with the access key.
+
+### Database user
+
+On a provisioned cluster, the session signs in as the user named in `db_user`. That user must already exist.
+
+On a Serverless workgroup, Redshift maps the IAM identity to the database user `IAM:<IAM user name>`, such as `IAM:loader@example.com`. This user cannot be chosen. Redshift creates it at the identity's first sign-in. Grants to it can only be given after that first sign-in.
+
+A table the connector creates is owned by the database user.
+
+### COPY role
+
+`copy_role` names the IAM role that Redshift assumes to read the staged files. The role must be attached to the cluster or to the Serverless namespace. It needs `s3:ListBucket` on the bucket and `s3:GetObject` on the objects under the staging path. The AWS managed policy `AmazonS3ReadOnlyAccess` covers both.
+
+`copy_role` is required because the connector never writes an access key into a SQL statement.
+
+## Errors
+
+| Code | When |
+| --- | --- |
+| `REDSHIFT_5` | The connection failed. |
+| `REDSHIFT_6` | A statement or the load failed. |
+| `REDSHIFT_11` | A provisioned cluster has no `cluster_identifier` or no `db_user`. |
+| `REDSHIFT_20`, `REDSHIFT_21` | The bucket, or the endpoint, is not in the staging region. |
+| `REDSHIFT_22` | The files could not be staged in S3. |
+| `REDSHIFT_23` | A column type has no Redshift type. |
+| `REDSHIFT_24` | Two batch columns have names that differ only in case. |
+| `SQL_COMMON_10` | The batch does not match the table and `schema_evolution` does not allow the change. |
+| `SQL_COMMON_11` | The connector does not offer that combination of `if_table_exists` and `schema_evolution`. |
+
+## Resources
+
+-   [`RedshiftDest`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdest), [`RedshiftDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdestconn), [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-redshift) and [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-redshift) in the API reference
+-   [Merging into SQL destinations](https://docs.tabsdata.com/guide/functions/sql-merge)
+-   [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution)
 
 ---
 
@@ -2913,19 +3546,19 @@ Source: https://docs.tabsdata.com/guide/connectors/amazon-s3
 
 Use the `S3Src` connector to read files from Amazon S3 into Tabsdata tables. Use the `S3Dest` connector to write Tabsdata tables into Amazon S3 as files.
 
-## Refresher on Connector Usage
+Refresher on Connector Usage
 
 A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Amazon S3 as three distinct layers.
 
-### Layer 1: Connector Layer
+**Layer 1: Connector Layer**
 
 A connector is a Python object that is passed into a Tabsdata function. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of data integration, defining the logic for transporting data between Tabsdata and other systems.
 
-### Layer 2: Function Layer
+**Layer 2: Function Layer**
 
 Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-### Layer 3: Connection Layer
+**Layer 3: Connection Layer**
 
 Connections handle security and credentials for functions so that functions can securely access and connect to external systems without having to hardcode secrets directly into functions.
 
@@ -4104,19 +4737,19 @@ Source: https://docs.tabsdata.com/guide/connectors/azure
 
 Use the `AzureBlobSrc` connector to read files from Azure Blob Storage into Tabsdata tables. Use the `AzureBlobDest` connector to write Tabsdata tables into Azure Blob Storage as files.
 
-## Refresher on Connector Usage
+Refresher on Connector Usage
 
 A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Azure Blob Storage as three distinct layers.
 
-### Layer 1: Connector Layer
+**Layer 1: Connector Layer**
 
 A connector is a Python object that is passed into a Tabsdata function. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of data integration, defining the logic for transporting data between Tabsdata and other systems.
 
-### Layer 2: Function Layer
+**Layer 2: Function Layer**
 
 Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-### Layer 3: Connection Layer
+**Layer 3: Connection Layer**
 
 Connections handle security and credentials for functions so that functions can securely access and connect to external systems without having to hardcode secrets directly into functions.
 
@@ -4760,19 +5393,19 @@ Use the `BigQueryDest` connector to write data from a Tabsdata table into BigQue
 
 The BigQuery connector is a write-only connector that works by staging your Tabsdata Tables as Parquet files into a GCS staging bucket, then calling a BigQuery load job to write data from the staging bucket into your BigQuery Tables.
 
-## Refresher on Connector Usage
+Refresher on Connector Usage
 
 A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into BigQuery as three distinct layers.
 
-### Layer 1: Connector Layer
+**Layer 1: Connector Layer**
 
 A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of data integration, defining the logic for transporting data between Tabsdata and other systems.
 
-### Layer 2: Function Layer
+**Layer 2: Function Layer**
 
 Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-### Layer 3: Connection Layer
+**Layer 3: Connection Layer**
 
 Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
 
@@ -9188,10 +9821,6 @@ The `OracleSrc` connector can be used by a publisher function to read data from 
 
 The `OracleDest` connector can be used by a subscriber function to write data from a Tabsdata table into Oracle.
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Publisher
 
 The `OracleSrc` connector can be used by a publisher function to read data from Oracle into a Tabsdata table. [See the full publisher walkthrough](https://docs.tabsdata.com/tutorials/publishers/oracle)
@@ -9551,10 +10180,6 @@ The Postgres connector lets Tabsdata run queries against Postgres and write tabl
 The `PostgresSrc` connector can be used by a publisher function to read data from Postgres into a Tabsdata table.
 
 The `PostgresDest` connector can be used by a subscriber function to write data from a Tabsdata table into Postgres.
-
-warning
-
-The PostgreSQL connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
 
 ## Publisher
 
@@ -12090,7 +12715,10 @@ If both `sales` and `inventory` tables are updated in the same execution plan, t
 
 If both `sales` and `inventory` were set to trigger this Function, then this Function would receive the newest version of both `sales` and `inventory`.
 
-This restriction prevents circular execution dependencies, since Tabsdata only checks trigger relationships for cycles.
+This restriction prevents circular execution dependencies. Registering or updating a Function is refused when it would close either of two loops:
+
+-   **Trigger loop:** the triggers would run Functions in a cycle. The error reads `Triggers would run functions in a cycle: ...`.
+-   **Transaction loop:** transactions would wait on each other. Collections that trigger each other are refused only when one execution would run both directions. The error reads `Transactions by '...' would wait on each other in a cycle when ... runs, through ...`.
 
 The behavior also applies to Table version references:
 
@@ -12386,13 +13014,24 @@ When running Tabsdata locally, the UI is available at `http://localhost:2457`, w
 
 ## Projects
 
+The Projects list shows each Project's activity over a chosen time range, as an activity bar and run counts. Pinned Projects show their activity too. A Project's error count links to the runs that ended in error. Projects can be searched by name.
+
 Opening a Project shows a graph of its data flow or its execution flow. Selecting a group, Collection, Table, Function or Execution shows its details in the panel on the right.
+
+The graph draws sources and destinations as external systems. Triggers are drawn differently from data dependencies. After an Execution, the graph marks each Table that got new data, a version without new data, or a new schema. A failed Function run has a button by its node that opens its log.
+
+**Graph settings** sets node spacing, node centering, the grid, the Collection contour, whether triggers are shown, and how many relation levels are shown. A lock toggle shows or hides private Tables.
+
+The timeline sets the data flow window in hours, days, weeks or months. Selecting a Table or Function on the timeline opens it in each Execution.
 
 From a Project, you can:
 
 -   Switch between the data flow and execution flow views
 -   View a Collection's Tables, Functions and Connection
--   Inspect a Table's schema, versions, lineage and data quality
+-   Inspect a Table's data, schema, versions, lineage and data quality, in one dialog with a tab for each
+-   Filter a Table's versions to schema changes, new data or no new data
+-   Compare the schemas of any two Table versions
+-   View data quality trends by run, week or month
 -   Run a SQL query against a Table's data
 -   Read a Function's registered code
 -   Share the Project with other users
@@ -12412,12 +13051,14 @@ When a Function Run fails, its Worker logs contain the output and errors produce
 
 ## Tabby
 
-**Tabby** is the built-in Tabsdata agent for interacting with and inspecting a Tabsdata Server. It requires an Anthropic or OpenAI API key to be configured on the Server. See [Tabby](https://docs.tabsdata.com/guide/tabby) for setup, commands, and an example chat.
+**Tabby** is the built-in Tabsdata agent for interacting with and inspecting a Tabsdata Server. Tabby is available on every page. Outside a Project, Tabby keeps a conversation of its own. It requires an Anthropic or OpenAI API key to be configured on the Server. See [Tabby](https://docs.tabsdata.com/guide/tabby) for setup, commands, and an example chat.
 
 From Tabby, you can:
 
 -   Ask about the Project you are viewing
--   Start a new conversation or continue a past one
+-   Start a new conversation
+-   Open a past conversation of any Project, from a dialog in Tabby's window
+-   Rename a conversation
 -   Copy a conversation
 -   Choose the model
 
@@ -14680,10 +15321,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Ingest query results from Oracle
 
 Each entry in `queries` produces one output table. Oracle identifiers are upper case unless they were created quoted, so the queries carry upper case names while the output tables use whatever you name them.
@@ -14780,10 +15417,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The PostgreSQL connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Ingest query results from Postgres
 
 Each entry in `queries` produces one output table, so the query list and the table list line up position by position.
@@ -14879,10 +15512,6 @@ Before you begin
 [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart) or [Start a Server](https://docs.tabsdata.com/server-admin/start)
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
-
-warning
-
-The PostgreSQL CDC connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
 
 ## Follow the WAL instead of re-reading tables
 
@@ -16591,6 +17220,150 @@ records\_renamed
 
 2 rows
 
+## Set a value by condition
+
+AI agent session
+
+❯make a new table that takes the orders table and adds a size column that is large when amount is at least 100 and small otherwise
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `when().then().otherwise()` picks a value for each row: the `then` value where the condition holds, the `otherwise` value everywhere else.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["orders"],
+  output_tables=["orders_sized"],
+)
+def size_orders(orders: TableFrameSpec) -> TableFrameSpec:
+  return orders.with_columns(when(col("amount") >= 100).then(lit("large")).otherwise(lit("small")).alias("size"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/orders\_sized is live — a size column, large for the two orders of 100 or more:
+
+```
+┌──────────┬────────┬───────┐
+│ order_id │ amount │ size  │
+├──────────┼────────┼───────┤
+│ 1        │ 120    │ large │
+├──────────┼────────┼───────┤
+│ 2        │ 45     │ small │
+├──────────┼────────┼───────┤
+│ 3        │ 300    │ large │
+└──────────┴────────┴───────┘
+```
+
+Transformed tables
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+orders\_sized
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | large |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the orders table and adds a size column: large from 200, medium from 100, small below that
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — chained `when().then()` pairs are tried in order. The first condition that holds decides the value. `otherwise` covers the rows where none holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["orders"],
+  output_tables=["orders_banded"],
+)
+def band_orders(orders: TableFrameSpec) -> TableFrameSpec:
+  return orders.with_columns(when(col("amount") >= 200).then(lit("large")).when(col("amount") >= 100).then(lit("medium")).otherwise(lit("small")).alias("size"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/orders\_banded is live — a size column with three bands:
+
+```
+┌──────────┬────────┬────────┐
+│ order_id │ amount │  size  │
+├──────────┼────────┼────────┤
+│ 1        │ 120    │ medium │
+├──────────┼────────┼────────┤
+│ 2        │ 45     │ small  │
+├──────────┼────────┼────────┤
+│ 3        │ 300    │ large  │
+└──────────┴────────┴────────┘
+```
+
+Transformed tables
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+orders\_banded
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | medium |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows
+
 ---
 
 # Filter Rows
@@ -17070,6 +17843,139 @@ one\_flag\_only
 | idInt64 | flag\_aBoolean | flag\_bBoolean |
 | --- | --- | --- |
 | 1 | true | false |
+
+1 row
+
+AI agent session
+
+❯make a new table that takes the scores table and keeps the students with any of q1, q2 or q3 below 50
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `any_horizontal()` checks its conditions across the columns of each row. It keeps the row when at least one of them holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_flagged"],
+)
+def flag_low_scores(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.filter(any_horizontal(col("q1") < 50, col("q2") < 50, col("q3") < 50))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_flagged is live — Grace and Alan, each with one score under 50:
+
+```
+┌─────────┬────┬────┬────┐
+│ student │ q1 │ q2 │ q3 │
+├─────────┼────┼────┼────┤
+│ Grace   │ 45 │ 85 │ 60 │
+├─────────┼────┼────┼────┤
+│ Alan    │ 90 │ 40 │ 75 │
+└─────────┴────┴────┴────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+scores\_flagged
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the scores table and keeps the students with all of q1, q2 and q3 at 60 or above
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `all_horizontal()` keeps a row only when every one of its conditions holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_passed"],
+)
+def keep_passing(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.filter(all_horizontal(col("q1") >= 60, col("q2") >= 60, col("q3") >= 60))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_passed is live — only Ada scored 60 or more on all three:
+
+```
+┌─────────┬────┬────┬────┐
+│ student │ q1 │ q2 │ q3 │
+├─────────┼────┼────┼────┤
+│ Ada     │ 80 │ 70 │ 90 │
+└─────────┴────┴────┴────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+scores\_passed
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
 
 1 row
 
@@ -19686,6 +20592,75 @@ access\_parsed
 
 1 row
 
+## Hash a column
+
+AI agent session
+
+❯make a new table that takes the users table and adds a SHA-256 hash of the email column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `sha256()` writes each value's digest as 64 hex characters. The digest depends only on the value and is the same in every release, which suits masking and keys.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["users"],
+  output_tables=["users_hashed"],
+)
+def hash_emails(users: TableFrameSpec) -> TableFrameSpec:
+  return users.with_columns(sha256(col("email")).alias("email_hash"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/users\_hashed is live — a 64-character digest beside each email:
+
+```
+┌─────────┬───────────────────┬──────────────────────────────────────────────────────────────────┐
+│ user_id │       email       │                            email_hash                            │
+├─────────┼───────────────────┼──────────────────────────────────────────────────────────────────┤
+│ 1       │ ada@example.com   │ b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72 │
+├─────────┼───────────────────┼──────────────────────────────────────────────────────────────────┤
+│ 2       │ grace@example.com │ b533d4547eaa5a0fa955965a1ca393ccd2ea013032a105726f232eb41bddc4fa │
+└─────────┴───────────────────┴──────────────────────────────────────────────────────────────────┘
+```
+
+Transformed tables
+
+users
+
+| user\_id | email |
+| --- | --- |
+| 1 | ada@example.com |
+| 2 | grace@example.com |
+
+2 rows
+
+users\_hashed
+
+| user\_id | email | email\_hash |
+| --- | --- | --- |
+| 1 | ada@example.com | b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72 |
+| 2 | grace@example.com | b533d4547eaa5a0fa955965a1ca393ccd2ea013032a105726f232eb41bddc4fa |
+
+2 rows
+
 ---
 
 # Transform Numbers
@@ -22301,6 +23276,148 @@ readings\_delta\_2
 | null |
 | null |
 | \-1 |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the readings table and adds the value from the previous row as a previous column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `shift(1)` moves each value down one row. The first row has nothing before it and gets null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["readings"],
+  output_tables=["readings_previous"],
+)
+def previous_value(readings: TableFrameSpec) -> TableFrameSpec:
+  return readings.with_columns(col("value").shift(1).alias("previous"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/readings\_previous is live — the previous row's value beside each reading, null on the first:
+
+```
+┌───────┬──────────┐
+│ value │ previous │
+├───────┼──────────┤
+│ 10    │ null     │
+├───────┼──────────┤
+│ 13    │ 10       │
+├───────┼──────────┤
+│ 9     │ 13       │
+└───────┴──────────┘
+```
+
+Transformed tables
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+readings\_previous
+
+| value | previous |
+| --- | --- |
+| 10 | null |
+| 13 | 10 |
+| 9 | 13 |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the readings table and adds a running total of the value column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `cum_sum()` adds each value to the sum of the rows before it, in the table's current order.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["readings"],
+  output_tables=["readings_total"],
+)
+def running_total(readings: TableFrameSpec) -> TableFrameSpec:
+  return readings.with_columns(col("value").cum_sum().alias("running_total"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/readings\_total is live — the running total beside each reading:
+
+```
+┌───────┬───────────────┐
+│ value │ running_total │
+├───────┼───────────────┤
+│ 10    │ 10            │
+├───────┼───────────────┤
+│ 13    │ 23            │
+├───────┼───────────────┤
+│ 9     │ 32            │
+└───────┴───────────────┘
+```
+
+Transformed tables
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+readings\_total
+
+| value | running\_total |
+| --- | --- |
+| 10 | 10 |
+| 13 | 23 |
+| 9 | 32 |
 
 3 rows
 
@@ -26548,6 +27665,294 @@ results\_ranked
 
 3 rows
 
+## Aggregate per group and keep every row
+
+AI agent session
+
+❯make a new table that takes the sales table and adds each region's total amount to every row
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `sum().over("region")` sums each region like a `group_by`. It gives the total back to every row of the region instead of returning one row per group.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_region_total"],
+)
+def region_totals(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(col("amount").sum().over("region").alias("region_total"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_region\_total is live — every row keeps its amount and gets its region's total:
+
+```
+┌────────┬────────┬──────────────┐
+│ region │ amount │ region_total │
+├────────┼────────┼──────────────┤
+│ east   │ 100    │ 150          │
+├────────┼────────┼──────────────┤
+│ east   │ 50     │ 150          │
+├────────┼────────┼──────────────┤
+│ west   │ 70     │ 70           │
+└────────┴────────┴──────────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_region\_total
+
+| region | amount | region\_total |
+| --- | --- | --- |
+| east | 100 | 150 |
+| east | 50 | 150 |
+| west | 70 | 70 |
+
+3 rows
+
+## Number rows
+
+AI agent session
+
+❯make a new table that takes the sales table and numbers its rows
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `int_range(len())` counts from 0 up to the number of rows. `len` shares its name with a Python built-in. It is called through the functions module as `fn.len()`.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_numbered"],
+)
+def number_rows(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(fn.int_range(fn.len()).alias("position"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_numbered is live — a position column, from 0:
+
+```
+┌────────┬────────┬──────────┐
+│ region │ amount │ position │
+├────────┼────────┼──────────┤
+│ east   │ 100    │ 0        │
+├────────┼────────┼──────────┤
+│ east   │ 50     │ 1        │
+├────────┼────────┼──────────┤
+│ west   │ 70     │ 2        │
+└────────┴────────┴──────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_numbered
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 2 |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the sales table and numbers the rows of each region separately
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `int_range(len())` with `over("region")` restarts the count at 0 for each region.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["sales_numbered_by_region"],
+)
+def number_rows_by_region(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.with_columns(fn.int_range(fn.len()).over("region").alias("position"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sales\_numbered\_by\_region is live — the count restarts for west:
+
+```
+┌────────┬────────┬──────────┐
+│ region │ amount │ position │
+├────────┼────────┼──────────┤
+│ east   │ 100    │ 0        │
+├────────┼────────┼──────────┤
+│ east   │ 50     │ 1        │
+├────────┼────────┼──────────┤
+│ west   │ 70     │ 0        │
+└────────┴────────┴──────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+sales\_numbered\_by\_region
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 0 |
+
+3 rows
+
+## Order values inside a group
+
+AI agent session
+
+❯make a new table that takes the sales table and finds the product with the highest amount in each region
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — inside the `agg`, `sort_by("amount", descending=True)` orders each region's products by amount. `first()` then takes the top one.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sales"],
+  output_tables=["top_products"],
+)
+def top_products(sales: TableFrameSpec) -> TableFrameSpec:
+  return sales.group_by("region").agg(col("product").sort_by("amount", descending=True).first().alias("top_product"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/top\_products is live — one row per region, with its top product:
+
+```
+┌────────┬─────────────┐
+│ region │ top_product │
+├────────┼─────────────┤
+│ east   │ pens        │
+├────────┼─────────────┤
+│ west   │ tape        │
+└────────┴─────────────┘
+```
+
+Transformed tables
+
+sales
+
+| region | product | amount |
+| --- | --- | --- |
+| east | pens | 100 |
+| east | ink | 50 |
+| west | paper | 70 |
+| west | tape | 90 |
+
+4 rows
+
+top\_products
+
+| region | top\_product |
+| --- | --- |
+| east | pens |
+| west | tape |
+
+2 rows
+
 ---
 
 # Join Tables
@@ -27952,6 +29357,152 @@ orders\_filled
 
 2 rows
 
+AI agent session
+
+❯make a new table that takes the sensor table and fills the missing temp values with the last reading before them
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `forward_fill()` carries the last non-null value down over the nulls below it. A null in the first row stays null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sensor"],
+  output_tables=["sensor_filled"],
+)
+def fill_temps(sensor: TableFrameSpec) -> TableFrameSpec:
+  return sensor.with_columns(col("temp").forward_fill())
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sensor\_filled is live — the two missing temps carry 21.5 down:
+
+```
+┌──────┬──────┐
+│ hour │ temp │
+├──────┼──────┤
+│ 1    │ 21.5 │
+├──────┼──────┤
+│ 2    │ 21.5 │
+├──────┼──────┤
+│ 3    │ 21.5 │
+├──────┼──────┤
+│ 4    │ 22.0 │
+└──────┴──────┘
+```
+
+Transformed tables
+
+sensor
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | null |
+| 3 | null |
+| 4 | 22.0 |
+
+4 rows
+
+sensor\_filled
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | 21.5 |
+| 3 | 21.5 |
+| 4 | 22.0 |
+
+4 rows
+
+AI agent session
+
+❯make a new table that takes the contacts table and adds a phone column with mobile, or home when mobile is missing
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `coalesce()` takes the first non-null value across its columns, in the order given. A row that is null in all of them stays null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["contacts"],
+  output_tables=["contacts_phone"],
+)
+def pick_phone(contacts: TableFrameSpec) -> TableFrameSpec:
+  return contacts.with_columns(coalesce(col("mobile"), col("home")).alias("phone"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/contacts\_phone is live — one phone per contact, null for Alan, who has neither:
+
+```
+┌───────┬──────────┬──────────┬──────────┐
+│ name  │  mobile  │   home   │  phone   │
+├───────┼──────────┼──────────┼──────────┤
+│ Ada   │ 555-0101 │ null     │ 555-0101 │
+├───────┼──────────┼──────────┼──────────┤
+│ Grace │ null     │ 555-0202 │ 555-0202 │
+├───────┼──────────┼──────────┼──────────┤
+│ Alan  │ null     │ null     │ null     │
+└───────┴──────────┴──────────┴──────────┘
+```
+
+Transformed tables
+
+contacts
+
+| name | mobile | home |
+| --- | --- | --- |
+| Ada | 555-0101 | null |
+| Grace | null | 555-0202 |
+| Alan | null | null |
+
+3 rows
+
+contacts\_phone
+
+| name | mobile | home | phone |
+| --- | --- | --- | --- |
+| Ada | 555-0101 | null | 555-0101 |
+| Grace | null | 555-0202 | 555-0202 |
+| Alan | null | null | null |
+
+3 rows
+
 ## Handle NaN values
 
 AI agent session
@@ -29122,6 +30673,73 @@ events\_formatted
 
 2 rows
 
+AI agent session
+
+❯make a new table that takes the events table and turns the day column, written like 15/03/2024, into a date
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `str.strptime()` parses each string into the type you name, with the format you give: `%d/%m/%Y` here. A string that does not match the format fails the run.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["events"],
+  output_tables=["events_dated"],
+)
+def parse_days(events: TableFrameSpec) -> TableFrameSpec:
+  return events.with_columns(col("day").str.strptime(Date, "%d/%m/%Y"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/events\_dated is live — day is a Date now:
+
+```
+┌──────────┬────────────┐
+│  event   │    day     │
+├──────────┼────────────┤
+│ signup   │ 2024-03-15 │
+├──────────┼────────────┤
+│ purchase │ 2024-11-01 │
+└──────────┴────────────┘
+```
+
+Transformed tables
+
+events
+
+| eventString | dayString |
+| --- | --- |
+| signup | 15/03/2024 |
+| purchase | 01/11/2024 |
+
+2 rows
+
+events\_dated
+
+| eventString | dayDate |
+| --- | --- |
+| signup | 2024-03-15 |
+| purchase | 2024-11-01 |
+
+2 rows
+
 ---
 
 # Inspect a TableFrame
@@ -29406,6 +31024,414 @@ people\_flat
 | --- | --- | --- |
 | Ada | Austin | 78701 |
 | Grace | Arlington | 22201 |
+
+2 rows
+
+## Build a struct column
+
+AI agent session
+
+❯make a new table that takes the people table and combines city and zip into one address column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `struct()` packs its columns into one struct column, with a field for each.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_packed"],
+)
+def pack_address(people: TableFrameSpec) -> TableFrameSpec:
+  return people.select(col("name"), struct(col("city"), col("zip")).alias("address"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_packed is live — city and zip are fields of address now:
+
+```
+┌───────┬───────────────────────────────┐
+│ name  │            address            │
+├───────┼───────────────────────────────┤
+│ Ada   │ {city: Austin, zip: 78701}    │
+├───────┼───────────────────────────────┤
+│ Grace │ {city: Arlington, zip: 22201} │
+└───────┴───────────────────────────────┘
+```
+
+Transformed tables
+
+people
+
+| name | city | zip |
+| --- | --- | --- |
+| Ada | Austin | 78701 |
+| Grace | Arlington | 22201 |
+
+2 rows
+
+people\_packed
+
+| name | address |
+| --- | --- |
+| Ada | {city: Austin, zip: 78701} |
+| Grace | {city: Arlington, zip: 22201} |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the people table and adds the city from the address struct as its own column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `struct.field("city")` reads one field out of the struct and keeps the struct as it is. `unnest()` would expand every field instead.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_city"],
+)
+def address_city(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("address").struct.field("city"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_city is live — city next to the address it came from:
+
+```
+┌───────┬───────────────────────────────┬───────────┐
+│ name  │            address            │   city    │
+├───────┼───────────────────────────────┼───────────┤
+│ Ada   │ {city: Austin, zip: 78701}    │ Austin    │
+├───────┼───────────────────────────────┼───────────┤
+│ Grace │ {city: Arlington, zip: 22201} │ Arlington │
+└───────┴───────────────────────────────┴───────────┘
+```
+
+Transformed tables
+
+people
+
+| name | address |
+| --- | --- |
+| Ada | {city: Austin, zip: 78701} |
+| Grace | {city: Arlington, zip: 22201} |
+
+2 rows
+
+people\_city
+
+| name | address | city |
+| --- | --- | --- |
+| Ada | {city: Austin, zip: 78701} | Austin |
+| Grace | {city: Arlington, zip: 22201} | Arlington |
+
+2 rows
+
+## Build a list column
+
+AI agent session
+
+❯make a new table that takes the scores table and puts q1, q2 and q3 into one list column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `concat_list()` puts its columns' values into one list for each row, in the order given.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_listed"],
+)
+def collect_scores(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.select(col("student"), concat_list(col("q1"), col("q2"), col("q3")).alias("scores"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_listed is live — one list of three scores per student:
+
+```
+┌─────────┬──────────────┐
+│ student │    scores    │
+├─────────┼──────────────┤
+│ Ada     │ [80, 70, 90] │
+├─────────┼──────────────┤
+│ Grace   │ [45, 85, 60] │
+└─────────┴──────────────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+
+2 rows
+
+scores\_listed
+
+| student | scores |
+| --- | --- |
+| Ada | \[80, 70, 90\] |
+| Grace | \[45, 85, 60\] |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the posts table and counts the tags of each post
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the `list` namespace works on list columns. `list.len()` counts the items of each list.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["posts"],
+  output_tables=["posts_tag_count"],
+)
+def count_tags(posts: TableFrameSpec) -> TableFrameSpec:
+  return posts.with_columns(col("tags").list.len().alias("tag_count"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/posts\_tag\_count is live — a tag count per post:
+
+```
+┌───────┬────────────┬───────────┐
+│ title │    tags    │ tag_count │
+├───────┼────────────┼───────────┤
+│ Intro │ [sql, etl] │ 2         │
+├───────┼────────────┼───────────┤
+│ Joins │ [python]   │ 1         │
+└───────┴────────────┴───────────┘
+```
+
+Transformed tables
+
+posts
+
+| title | tags |
+| --- | --- |
+| Intro | \[sql, etl\] |
+| Joins | \[python\] |
+
+2 rows
+
+posts\_tag\_count
+
+| title | tags | tag\_count |
+| --- | --- | --- |
+| Intro | \[sql, etl\] | 2 |
+| Joins | \[python\] | 1 |
+
+2 rows
+
+## Encode a binary column
+
+AI agent session
+
+❯make a new table that takes the people table and adds the name as hex-encoded bytes
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the `bin` namespace works on binary columns. The name is cast to `Binary` first. `bin.encode("hex")` then writes each value's bytes as hexadecimal text.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_hex"],
+)
+def encode_hex(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("name").cast(Binary).bin.encode("hex").alias("name_hex"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_hex is live — the name's bytes as hex:
+
+```
+┌───────┬────────────┐
+│ name  │  name_hex  │
+├───────┼────────────┤
+│ Ada   │ 416461     │
+├───────┼────────────┤
+│ Grace │ 4772616365 │
+└───────┴────────────┘
+```
+
+Transformed tables
+
+people
+
+| nameString |
+| --- |
+| Ada |
+| Grace |
+
+2 rows
+
+people\_hex
+
+| nameString | name\_hexString |
+| --- | --- |
+| Ada | 416461 |
+| Grace | 4772616365 |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the people table and adds the name as base64-encoded bytes
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the name is cast to `Binary` first. `bin.encode("base64")` then writes each value's bytes as base64 text.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_base64"],
+)
+def encode_base64(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("name").cast(Binary).bin.encode("base64").alias("name_b64"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_base64 is live — the name's bytes as base64:
+
+```
+┌───────┬──────────┐
+│ name  │ name_b64 │
+├───────┼──────────┤
+│ Ada   │ QWRh     │
+├───────┼──────────┤
+│ Grace │ R3JhY2U= │
+└───────┴──────────┘
+```
+
+Transformed tables
+
+people
+
+| nameString |
+| --- |
+| Ada |
+| Grace |
+
+2 rows
+
+people\_base64
+
+| nameString | name\_b64String |
+| --- | --- |
+| Ada | QWRh |
+| Grace | R3JhY2U= |
 
 2 rows
 
@@ -31110,10 +33136,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Write tables out to Oracle
 
 One entry in `tables` per input table, in order. `if_table_exists="replace"` overwrites each destination table with the frame. How a changed schema is handled depends on the destination; see [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution).
@@ -31212,10 +33234,6 @@ Before you begin
 [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart) or [Start a Server](https://docs.tabsdata.com/server-admin/start)
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
-
-warning
-
-The PostgreSQL connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
 
 ## Write tables out to Postgres
 
@@ -32034,12 +34052,6 @@ Switched to `PostgresCdcStreamSrc`, which needs a logical replication slot. The 
 
 `batch_max_secs=300` hands the changes to the publisher at least every 5 minutes while they arrive. `batch_max_rows` or `batch_max_bytes` make a batch due sooner once that many rows or bytes are waiting, but never sooner than `batch_min_secs`, which is at least 60 seconds. See [Batch parameters](https://docs.tabsdata.com/guide/functions/stream-publishers#batch-parameters).
 
-## Drivers
-
-warning
-
-PostgreSQL CDC needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. Add the driver with `tdkserver venv update`, as described in [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers).
-
 ## What to do next
 
 [Trigger off a Kafka Stream](https://docs.tabsdata.com/tutorials/trigger-setup/kafka) covers the fourth stream source, which uses the same batch parameters against a topic.
@@ -32399,7 +34411,7 @@ Renamed. The collections in it kept their type, since type is fixed at creation 
 
 ⏺
 
-Worth knowing: `default`, `sources` and `destinations` are system groups and will refuse this. Renaming one is not something the server allows.
+Worth knowing: `default`, `sources` and `destinations` can be renamed the same way. They stay system groups. `@default`, `@sources` and `@destinations` still name them by kind, whatever they are called.
 
 ---
 
@@ -32840,7 +34852,7 @@ Then run the AI agent configuration again from the new virtual environment, star
 
 Source: https://docs.tabsdata.com/server-admin/third-party-database-drivers
 
-Some Tabsdata connectors depend on Python database drivers that Tabsdata cannot redistribute because of their licensing terms. These drivers are **not** included in the Tabsdata distribution, and are not installed by default.
+Two Tabsdata connectors can depend on a database driver that is **not** included in the Tabsdata distribution and is not installed by default: MySQL, for `mysql+mysqlconnector://` URIs only, and SQL Server.
 
 If you use one of the affected connectors, you must install its driver explicitly as part of the Tabsdata installation.
 
@@ -32848,8 +34860,7 @@ If you use one of the affected connectors, you must install its driver explicitl
 
 | Connector | Required package |
 | --- | --- |
-| PostgreSQL, PostgreSQL CDC | `psycopg2-binary` |
-| Oracle | `oracledb` |
+| MySQL, for `mysql+mysqlconnector://` URIs only | `mysql-connector-python` |
 | SQL Server | Microsoft ODBC Driver 18 for SQL Server, installed on the server (not a Python package) |
 
 ## Declaring the drivers
@@ -32875,8 +34886,7 @@ Step 1Create a requirements file with your additional drivers
 requirements-td.txt
 
 ```txt
-psycopg2-binary==2.9.12
-oracledb==3.2.0
+mysql-connector-python==26.10.0
 ```
 
 Step 2pass the file path into the `tdkserver venv update` command
@@ -32918,8 +34928,7 @@ Add the necessary database drivers as shown in [Declaring the drivers](#declarin
 requirements-td.txt
 
 ```txt
-psycopg2-binary==2.9.12
-oracledb==3.2.0
+mysql-connector-python==26.10.0
 ```
 
 Step 3Continue with the rest of the Tabsdata EKS setup instructions
@@ -32932,7 +34941,7 @@ The drivers are baked into the function runner environment during setup, so they
 
 **A connector fails with a missing-module error.** The driver for that connector is not installed in the environment running the function. Confirm that the package is listed in the requirements file, that `tdkserver venv update` ran against both `fn` and `ag` (or, for EKS, that the file is in the instance configs directory), and that the update has been re-run since the file changed.
 
-**The driver fails to build during installation.** Prefer the binary distributions named above (`psycopg2-binary` rather than `psycopg2`). If a build is still attempted, the installation environment is missing the compiler or client-library headers that the driver's source distribution needs.
+**The driver fails to build during installation.** The installation environment is missing the compiler or client-library headers that the driver's source distribution needs.
 
 ---
 
@@ -33005,7 +35014,7 @@ tdkserver quickstart --config openai-key=env:OPENAI_KEY
 
 note
 
-If you plan to use the PostgreSQL connectors, they need a database driver that Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
 
 ```bash
 tdkserver quickstart --requirements <REQS_FILE>
@@ -33330,7 +35339,7 @@ uv pip install tabsdata
 pip install tabsdata
 ```
 
-**Note:** PostgreSQL connectors require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
+**Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
 
 ## Configuration Values Needed
 
@@ -33986,7 +35995,7 @@ uv pip install tabsdata
 pip install tabsdata
 ```
 
-**Note:** PostgreSQL connectors require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
+**Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
 
 ## Configuration Values Needed
 
@@ -34401,7 +36410,7 @@ uv pip install tabsdata
 pip install tabsdata
 ```
 
-**Note:** PostgreSQL connectors require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
+**Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
 
 ## Configuration Values Needed
 
@@ -34751,7 +36760,7 @@ tdkserver quickstart --config openai-key=env:OPENAI_KEY
 
 note
 
-If you plan to use the PostgreSQL connectors, they need a database driver that Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
 
 ```bash
 tdkserver quickstart --requirements <REQS_FILE>

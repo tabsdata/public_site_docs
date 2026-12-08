@@ -1352,4 +1352,78 @@ result
 
 3 rows
 
+Value from the previous row
+
+shift.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+
+@transformer(
+    input_tables=["readings"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = col("value").shift(1).alias("previous")
+    return tf.with_columns(expr)
+```
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+result
+
+| value | previous |
+| --- | --- |
+| 10 | null |
+| 13 | 10 |
+| 9 | 13 |
+
+3 rows
+
+Running total
+
+cum\_sum.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+
+@transformer(
+    input_tables=["readings"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = col("value").cum_sum().alias("running_total")
+    return tf.with_columns(expr)
+```
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+result
+
+| value | running\_total |
+| --- | --- |
+| 10 | 10 |
+| 13 | 23 |
+| 9 | 32 |
+
+3 rows
+
 See [TableFrame API Guide](https://docs.tabsdata.com/developer/guide/tables) for the whole API in one place.

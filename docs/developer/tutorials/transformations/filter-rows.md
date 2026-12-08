@@ -369,6 +369,77 @@ result
 
 1 row
 
+Keep rows where any of several conditions holds
+
+any\_horizontal.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import any_horizontal, col
+
+@transformer(
+    input_tables=["scores"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    result = tf.filter(any_horizontal(col("q1") < 50, col("q2") < 50, col("q3") < 50))
+    return result
+```
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+result
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+2 rows
+
+Keep rows where every one of several conditions holds
+
+all\_horizontal.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import all_horizontal, col
+
+@transformer(
+    input_tables=["scores"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    result = tf.filter(all_horizontal(col("q1") >= 60, col("q2") >= 60, col("q3") >= 60))
+    return result
+```
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+| Alan | 90 | 40 | 75 |
+
+3 rows
+
+result
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+
+1 row
+
 ## Range and Membership Checks
 
 Between (inclusive)

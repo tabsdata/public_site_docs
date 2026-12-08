@@ -124,7 +124,7 @@ uv pip install tabsdata
 pip install tabsdata
 ```
 
-**Note:** PostgreSQL connectors require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
+**Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
 
 ## Configuration Values Needed
 

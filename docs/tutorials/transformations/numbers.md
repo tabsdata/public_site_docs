@@ -2613,3 +2613,145 @@ readings\_delta\_2
 | \-1 |
 
 3 rows
+
+AI agent session
+
+❯make a new table that takes the readings table and adds the value from the previous row as a previous column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `shift(1)` moves each value down one row. The first row has nothing before it and gets null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["readings"],
+  output_tables=["readings_previous"],
+)
+def previous_value(readings: TableFrameSpec) -> TableFrameSpec:
+  return readings.with_columns(col("value").shift(1).alias("previous"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/readings\_previous is live — the previous row's value beside each reading, null on the first:
+
+```
+┌───────┬──────────┐
+│ value │ previous │
+├───────┼──────────┤
+│ 10    │ null     │
+├───────┼──────────┤
+│ 13    │ 10       │
+├───────┼──────────┤
+│ 9     │ 13       │
+└───────┴──────────┘
+```
+
+Transformed tables
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+readings\_previous
+
+| value | previous |
+| --- | --- |
+| 10 | null |
+| 13 | 10 |
+| 9 | 13 |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the readings table and adds a running total of the value column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `cum_sum()` adds each value to the sum of the rows before it, in the table's current order.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["readings"],
+  output_tables=["readings_total"],
+)
+def running_total(readings: TableFrameSpec) -> TableFrameSpec:
+  return readings.with_columns(col("value").cum_sum().alias("running_total"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/readings\_total is live — the running total beside each reading:
+
+```
+┌───────┬───────────────┐
+│ value │ running_total │
+├───────┼───────────────┤
+│ 10    │ 10            │
+├───────┼───────────────┤
+│ 13    │ 23            │
+├───────┼───────────────┤
+│ 9     │ 32            │
+└───────┴───────────────┘
+```
+
+Transformed tables
+
+readings
+
+| value |
+| --- |
+| 10 |
+| 13 |
+| 9 |
+
+3 rows
+
+readings\_total
+
+| value | running\_total |
+| --- | --- |
+| 10 | 10 |
+| 13 | 23 |
+| 9 | 32 |
+
+3 rows

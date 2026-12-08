@@ -1033,4 +1033,41 @@ result
 
 1 row
 
+## Hashing
+
+SHA-256 digest of each value, as 64 hex characters
+
+sha256.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col, sha256
+
+@transformer(
+    input_tables=["users"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = sha256(col("email")).alias("email_hash")
+    return tf.with_columns(expr)
+```
+
+users
+
+| user\_id | email |
+| --- | --- |
+| 1 | ada@example.com |
+| 2 | grace@example.com |
+
+2 rows
+
+result
+
+| user\_id | email | email\_hash |
+| --- | --- | --- |
+| 1 | ada@example.com | b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72 |
+| 2 | grace@example.com | b533d4547eaa5a0fa955965a1ca393ccd2ea013032a105726f232eb41bddc4fa |
+
+2 rows
+
 See [TableFrame API Guide](https://docs.tabsdata.com/developer/guide/tables) for the whole API in one place.

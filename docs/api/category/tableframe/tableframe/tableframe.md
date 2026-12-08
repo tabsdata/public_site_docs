@@ -16,7 +16,7 @@ Bases: `EngineFrame`
 
 A lazy, immutable tabular frame -- Tabsdata's wrapper over polars `LazyFrame`.
 
-Every operation returns a new [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) without mutating the input. Instances arrive as arguments (and are returned) in `@publisher` / `@transformer` / `@subscriber` functions; build one directly with `TableFrame.from_polars` / `from_pandas` / `from_dict` / `empty`. Reference columns with [`col`](https://docs.tabsdata.com/api/category/tableframe/projection/col) and constants with [`lit`](https://docs.tabsdata.com/api/category/tableframe/lit) (both from `tabsdatak.tableframe.functions`).
+Every operation returns a new [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) without mutating the input. Instances arrive as arguments (and are returned) in `@publisher` / `@transformer` / `@subscriber` functions; build one directly with `TableFrame.from_polars` / `from_pandas` / `from_dict` / `empty`. Reference columns with [`col`](https://docs.tabsdata.com/api/category/tableframe/projection/col) and constants with [`lit`](https://docs.tabsdata.com/api/category/tableframe/generation/lit) (both from `tabsdatak.tableframe.functions`).
 
 ## Examples
 
@@ -29,7 +29,7 @@ tf.filter(col("v") > 1).group_by("g").agg(col("v").sum().alias("total"))
 
 property
 
-`columns`[list](https://docs.python.org/3/builtins/stdtypes.html#list)\[[str](https://docs.python.org/3/builtins/stdtypes.html#str)\]
+`columns`list\[[str](https://docs.python.org/3/builtins/stdtypes.html#str)\]
 
 Names of this [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe)'s user columns, in column order.
 
@@ -37,7 +37,7 @@ The `@td.*` meta and `$td.*` internal columns are left out; use `get_columns` to
 
 property
 
-`dtypes`[list](https://docs.python.org/3/builtins/stdtypes.html#list)\[[DataType](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.DataType)\]
+`dtypes`list\[[DataType](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.DataType)\]
 
 Data type of each user column, in column order.
 
@@ -45,9 +45,9 @@ The `@td.*` meta and `$td.*` internal columns are left out; use `get_dtypes` to 
 
 property
 
-`schema`[Schema](https://docs.tabsdata.com/api/category/tableframe/schema)
+`schema`[Schema](https://docs.tabsdata.com/api/category/tableframe/attributes/schema)
 
-Ordered mapping of user column name to data type, as a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/schema).
+Ordered mapping of user column name to data type, as a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/attributes/schema).
 
 The `@td.*` meta and `$td.*` internal columns are left out; use `get_schema` to include them.
 
@@ -58,6 +58,14 @@ property
 Number of user columns in this [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe).
 
 The `@td.*` meta and `$td.*` internal columns are not counted; use `get_width` to count them.
+
+property
+
+`context`[TableFrameContext](https://docs.tabsdata.com/api/category/tableframe/attributes/tableframecontext)
+
+The table version the [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) was read from.
+
+Its values come with the input, so reading them reads no data. See [`TableFrameContext`](https://docs.tabsdata.com/api/category/tableframe/attributes/tableframecontext) for each value.
 
 ## Methods
 
@@ -303,9 +311,9 @@ Data types come from `tabsdatak.tableframe.datatypes`.
 
 parameter
 
-`dtypes`[Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)\[ColumnNameOrSelector | PolarsDataType, PolarsDataType | PythonDataType\] | PolarsDataType | [Schema](https://docs.tabsdata.com/api/category/tableframe/schema) (Mapping\[[str](https://docs.python.org/3/library/stdtypes.html#str) | [Any](https://docs.python.org/3/library/typing.html#typing.Any) | DataType, DataType | [type](https://docs.python.org/3/library/functions.html#type)\[[int](https://docs.python.org/3/library/functions.html#int)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[float](https://docs.python.org/3/library/functions.html#float)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[bool](https://docs.python.org/3/library/functions.html#bool)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[date](https://docs.python.org/3/library/datetime.html#datetime.date)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[time](https://docs.python.org/3/library/datetime.html#datetime.time)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\]\] | [type](https://docs.python.org/3/library/functions.html#type)\[[tuple](https://docs.python.org/3/library/stdtypes.html#tuple)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any), ...\]\] | [type](https://docs.python.org/3/library/functions.html#type)\[[bytes](https://docs.python.org/3/library/stdtypes.html#bytes)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[object](https://docs.python.org/3/library/functions.html#object)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal)\] | [type](https://docs.python.org/3/library/functions.html#type)\[None\]\] | DataType | [Schema](https://docs.tabsdata.com/api/category/tableframe/schema))
+`dtypes`[Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)\[ColumnNameOrSelector | PolarsDataType, PolarsDataType | PythonDataType\] | PolarsDataType | [Schema](https://docs.tabsdata.com/api/category/tableframe/attributes/schema) (Mapping\[[str](https://docs.python.org/3/library/stdtypes.html#str) | [Any](https://docs.python.org/3/library/typing.html#typing.Any) | DataType, DataType | [type](https://docs.python.org/3/library/functions.html#type)\[[int](https://docs.python.org/3/library/functions.html#int)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[float](https://docs.python.org/3/library/functions.html#float)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[bool](https://docs.python.org/3/library/functions.html#bool)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[date](https://docs.python.org/3/library/datetime.html#datetime.date)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[time](https://docs.python.org/3/library/datetime.html#datetime.time)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\]\] | [type](https://docs.python.org/3/library/functions.html#type)\[[tuple](https://docs.python.org/3/library/stdtypes.html#tuple)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any), ...\]\] | [type](https://docs.python.org/3/library/functions.html#type)\[[bytes](https://docs.python.org/3/library/stdtypes.html#bytes)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[object](https://docs.python.org/3/library/functions.html#object)\] | [type](https://docs.python.org/3/library/functions.html#type)\[[Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal)\] | [type](https://docs.python.org/3/library/functions.html#type)\[None\]\] | DataType | [Schema](https://docs.tabsdata.com/api/category/tableframe/attributes/schema))
 
-A single data type applied to every column, a mapping of column (name or selector) to its target data type, or a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/schema).
+A single data type applied to every column, a mapping of column (name or selector) to its target data type, or a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/attributes/schema).
 
 parameter
 
@@ -367,7 +375,7 @@ Keep only the rows matching every given predicate.
 
 parameter
 
-`*predicates`IntoExprColumn | [Iterable](https://docs.python.org/3/library/typing.html#typing.Iterable)\[IntoExprColumn\] | [bool](https://docs.python.org/3/builtins/functions.html#bool) | [list](https://docs.python.org/3/builtins/stdtypes.html#list)\[[bool](https://docs.python.org/3/builtins/functions.html#bool)\] ([Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | Iterable\[[Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str)\] | [bool](https://docs.python.org/3/library/functions.html#bool) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[bool](https://docs.python.org/3/library/functions.html#bool)\])
+`*predicates`IntoExprColumn | [Iterable](https://docs.python.org/3/library/typing.html#typing.Iterable)\[IntoExprColumn\] | [bool](https://docs.python.org/3/builtins/functions.html#bool) | list\[[bool](https://docs.python.org/3/builtins/functions.html#bool)\] ([Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | Iterable\[[Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str)\] | [bool](https://docs.python.org/3/library/functions.html#bool) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[bool](https://docs.python.org/3/library/functions.html#bool)\])
 
 Boolean expressions; a row is kept only if it satisfies ALL of them (they are AND-ed together).
 
@@ -435,7 +443,7 @@ def group_by(
 
 Group rows by one or more keys for aggregation.
 
-Returns a [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/lazygroupby); call `.agg(...)` on it with reducing expressions to produce one row per group. Prefer `agg(col(...).<reduction>())` over the [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/lazygroupby) reduction shortcuts (see [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/lazygroupby)).
+Returns a [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/aggregation/lazygroupby); call `.agg(...)` on it with reducing expressions to produce one row per group. Prefer `agg(col(...).<reduction>())` over the [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/aggregation/lazygroupby) reduction shortcuts (see [`LazyGroupBy`](https://docs.tabsdata.com/api/category/tableframe/aggregation/lazygroupby)).
 
 **Parameters:**
 
@@ -481,7 +489,7 @@ def join(
 
 Join this [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) with another on one or more keys.
 
-#MANUAL CHANGE POST GEN: dropped the generated params `validate`, `nulls_equal`, `coalesce`, `maintain_order`, `allow_parallel`, `force_parallel` -- the runtime does not accept them (TypeError).
+#MANUAL CHANGE POST GEN: dropped the generated params `validate`, `nulls_equal`, [`coalesce`](https://docs.tabsdata.com/api/category/tableframe/manipulation/coalesce), `maintain_order`, `allow_parallel`, `force_parallel` -- the runtime does not accept them (TypeError).
 
 **Parameters:**
 
@@ -1093,7 +1101,7 @@ Append the columns a user defined function computes.
 
 parameter
 
-`on`[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [list](https://docs.python.org/3/builtins/stdtypes.html#list)\[[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr)\]
+`on`[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | list\[[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr)\]
 
 Name of the input column, an expression resolving to one or more columns, or a list of them. They are passed to the function in this order, and each column at most once.
 
@@ -1433,7 +1441,7 @@ def get_schema(
 ) -> Schema
 ```
 
-Ordered mapping of selected column name to data type, as a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/schema).
+Ordered mapping of selected column name to data type, as a [`Schema`](https://docs.tabsdata.com/api/category/tableframe/attributes/schema).
 
 With no arguments it returns the same as `schema`: the user columns only.
 
@@ -1655,4 +1663,32 @@ A cursor over an incremental read is the common use -- the lowest unprocessed ke
 
 ```python
 tf.filter(col("processed").not_()).min_for("id")
+```
+
+method
+
+`is_empty`
+
+```python
+def is_empty() -> bool
+```
+
+Return whether the [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) has no rows.
+
+It reads at most one row: it stops at the first one found. It only reads the whole input when no row gets through (a filter that nothing passes) or when an operation needs every row first, such as a sort or a `group_by`. Prefer it to counting the rows when only their presence matters.
+
+**Returns:**
+
+`True` when there is no row, `False` otherwise.
+
+**Example:**
+
+```python
+tf.is_empty()
+```
+
+Skipping the work when nothing new arrived is the common use:
+
+```python
+tf.filter(col("processed").not_()).is_empty()
 ```

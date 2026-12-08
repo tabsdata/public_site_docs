@@ -10,10 +10,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The PostgreSQL CDC connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Follow the WAL instead of re-reading tables
 
 A CDC source uses `@stream_publisher` rather than `@publisher`. A long-lived worker follows the write-ahead log through a logical replication slot, and each time a batch is due it hands the changes captured since the previous batch to the publisher, which commits them. One output table per tracked table, so `tables` and `output_tables` line up position by position.

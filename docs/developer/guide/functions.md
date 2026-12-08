@@ -70,7 +70,11 @@ For example, `orders`, `orders@HEAD`, and `sales/orders@HEAD` all reference the 
 | `orders@HEAD^` | The version immediately before `HEAD`. |
 | `orders@HEAD~3` | The version three versions before `HEAD`. |
 | `orders@INITIAL` | The first Table version. |
+| `orders@INITIAL~2` | The version two versions after the first. |
 | `orders@NEW` | All versions committed since the Function's previous run. |
+| `orders@NEW:10` | The oldest ten versions committed since the Function's previous run. |
+| `orders@<id>..NEW` | All versions committed since the Function's previous run, without the versions older than `<id>`. |
+| `orders@INITIAL~1..NEW:10` | The oldest ten versions committed since the Function's previous run, without the Table's first version. |
 | `orders@HEAD~3..HEAD` | The four most recent versions, including `HEAD`. |
 | `orders@INITIAL..HEAD` | All existing versions, from the first to the latest. |
 | `orders@HEAD,HEAD~2` | A list containing the latest version and the version two versions before it. |
@@ -106,6 +110,10 @@ The special reference `@NEW` returns all versions committed since the Function's
 ## `None` as input
 
 Tabsdata Functions generally accept a `TableFrameSpec`, or a `TableFramesSpec` for a list of frames, as input. A `TableFrameSpec` represents tabular data, similar to a Polars `LazyFrame`. Functions can also receive `None`, depending on the Function type and whether data is available.
+
+note
+
+Build expressions with the TableFrame API in `tabsdatak.tableframe`, such as `col`, `lit` and `when`, not with `polars`. A Polars expression passed to the TableFrame API raises a `FutureWarning` at the line that passes it. A future release will reject it. A Polars expression skips what the TableFrame API adds: a Polars wildcard, for example, also selects the internal `$td.*` columns. `from_polars` is unaffected.
 
 ### `None` vs. an empty `TableFrame`
 
@@ -152,6 +160,17 @@ Transformers and Subscribers can use `@NEW` to request all Table versions commit
 
 If no new versions have been committed, Tabsdata passes an empty list (`[]`) instead of `None`.
 
+**Leaving out older versions and capping a run**
+
+A start before `NEW` leaves out the Table's older versions:
+
+-   `@<id>..NEW` leaves out the versions older than `<id>`, a version ID listed by `tdk table versions`.
+-   `@INITIAL~<k>..NEW` leaves out the Table's first `<k>` versions.
+
+`@NEW:<n>` reads only the oldest `<n>` versions the Function has not read yet. The remaining versions wait, in order, for the Function's next run. Only a trigger starts that run. `:<n>` also follows a start, as in `orders@INITIAL~1..NEW:10`.
+
+Each of these references passes a list of `TableFrame` objects. The parameter must be a `TableFramesSpec`, even for `@NEW:1`.
+
 **Handling empty `@NEW` inputs**
 
 A Transformer can execute even when no new versions are available for one of its `@NEW` inputs. This can happen when another input triggers the Function, when a scheduled trigger runs, or when the Function is executed manually.
@@ -190,7 +209,7 @@ Functions are registered individually using `tdk fn register`. Because a Functio
 
 Functions can begin executing as soon as their triggers are activated, meaning a Publisher might commit new Table versions before the rest of the pipeline has been registered.
 
-However, these versions are not lost. Functions reading from `@NEW` receive all Table versions committed since their previous execution. For Functions that have never run, this includes every existing Table version, ordered from oldest to newest. Keep in mind that registering a Function does not automatically trigger its first execution. For Table-triggered Functions, another commit to one of their trigger Tables is required.
+However, these versions are not lost. Functions reading from `@NEW` receive all Table versions committed since their previous execution. For Functions that have never run, this includes every existing Table version, ordered from oldest to newest. To leave out the versions committed before the Function was registered, read the Table at `@<id>..NEW` or `@INITIAL~<k>..NEW`. See [Leaving out older versions and capping a run](#special-cases-new-and-version-ranges). Keep in mind that registering a Function does not automatically trigger its first execution. For Table-triggered Functions, another commit to one of their trigger Tables is required.
 
 This is generally not an issue for Publishers using a `CronTrigger`, since they only execute on their configured schedule. Stream Publishers, however, begin consuming data immediately after registration.
 
@@ -257,6 +276,12 @@ tdk fn register --coll <collection_name> --path <path_to_python_file>::<function
 ```
 
 Pass `--update` when the same command should update an existing Function with that name. Registration records the definition; it does not execute the Function.
+
+With `--update`, `--reset-state` and `--reset-stage` reset the Function's state or stage, as `tdk fn update` does. Both options are refused without `--update`. They do nothing when the command registers a new Function.
+
+`--local-pkg <dir>` adds a directory of shared modules to the Function's bundle. The modules are importable both when `tdk` imports the Function and when the Function runs, by their own names (`import helpers` for `helpers.py`). `--local-pkg` takes a single directory. That directory must be outside the Function's own source tree and hold no module that the source tree also has.
+
+Registration is refused when the Function would close a trigger loop or a transaction loop. See [Table Commit Triggers](https://docs.tabsdata.com/developer/guide/triggers/table-commit).
 
 See [Register a Function](https://docs.tabsdata.com/developer/tutorials/managing-functions/register) for the full procedure.
 

@@ -16,6 +16,7 @@ Each connector's page covers its connection fields and the options of its classe
 
 | Connector | Publisher | Stream publisher | Subscriber |
 | --- | --- | --- | --- |
+| [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift) |  |  | `RedshiftDest` |
 | [Amazon S3](https://docs.tabsdata.com/guide/connectors/amazon-s3) | `S3Src` |  | `S3Dest` |
 | [Apache Druid](https://docs.tabsdata.com/guide/connectors/druid) |  |  | `DruidDest` |
 | [AWS Glue](https://docs.tabsdata.com/guide/connectors/aws-glue) |  |  | `AwsGlueDest` |
@@ -42,7 +43,7 @@ Each connector's page covers its connection fields and the options of its classe
 
 note
 
-The Oracle and Postgres connectors need a database driver that Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add the driver to your Tabsdata server.
+The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector need a database driver that Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add the driver to your Tabsdata server.
 
 ## Other systems
 

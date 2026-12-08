@@ -29,7 +29,7 @@ tdkserver quickstart --config openai-key=env:OPENAI_KEY
 
 note
 
-If you plan to use the PostgreSQL connectors, they need a database driver that Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
 
 ```bash
 tdkserver quickstart --requirements <REQS_FILE>

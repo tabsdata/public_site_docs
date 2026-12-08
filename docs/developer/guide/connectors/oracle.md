@@ -10,10 +10,6 @@ The `OracleSrc` connector can be used by a publisher function to read data from 
 
 The `OracleDest` connector can be used by a subscriber function to write data from a Tabsdata table into Oracle.
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Publisher
 
 The `OracleSrc` connector can be used by a publisher function to read data from Oracle into a Tabsdata table. [See the full publisher walkthrough](https://docs.tabsdata.com/developer/tutorials/publishers/oracle)

@@ -33,13 +33,13 @@ parameter
 
 `input_tables`[CollTableVersionsNamesSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.CollTableVersionsNamesSpec) ([list](https://docs.python.org/3/library/stdtypes.html#list)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\])
 
-Non-empty list of `[collection/]table[@versions]` references to read (`collection/` may be omitted for a same-collection table; `@versions` selects a version, a `v..v` range, a comma-separated list, or `NEW`). A range, a list or `NEW` hands over one [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) per version, so its parameter must be a [`TableFramesSpec`](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableFramesSpec). `NEW` is every version committed since the function's previous run, oldest first, and every version the table has on the function's first run. Each version is delivered to one run: a recovered run keeps its versions, and a cancelled run's versions go to the next run. `HEAD` is resolved when the execution plan starts; see `trigger_by` for the inputs read in the version the same plan writes.
+Non-empty list of `[collection/]table[@versions]` references to read (`collection/` may be omitted for a same-collection table; `@versions` selects a version, a `v..v` range, a comma-separated list, or `NEW`). A range, a list or `NEW` hands over one [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) per version, so its parameter must be a [`TableFramesSpec`](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableFramesSpec). `NEW` is every version the function has not read yet, oldest first, and every version the table has on the function's first run; `NEW:<n>` is the oldest `<n>` of them, the rest waiting for the next run, and `<id>..NEW` or `INITIAL~<k>..NEW` leaves out the versions older than `<id>` or the table's first `<k>` (either takes `:<n>` too). Each version is delivered to one run: a recovered run keeps its versions, and a cancelled run's versions go to the next run. `HEAD` is resolved when the execution plan starts; see `trigger_by` for the inputs read in the version the same plan writes.
 
 parameter
 
 `output_tables`[TableNamesSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableNamesSpec) ([list](https://docs.python.org/3/library/stdtypes.html#list)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\])
 
-Non-empty list of local table names to emit, one per return slot (valid table names, see [`publisher`](https://docs.tabsdata.com/api/category/functions/functions/publisher)).
+Non-empty list of local table names to emit, one per return slot (valid table names, each with an optional `:<type>` qualifier, see [`publisher`](https://docs.tabsdata.com/api/category/functions/functions/publisher)).
 
 parameter
 
@@ -52,7 +52,7 @@ When the function runs on its own:
 -   `CronTrigger(mask=...)`: on the schedule only.
 -   `TablesTrigger(tables=[])`: never; only when run manually.
 
-Only triggers order the functions of an execution plan. An input gets the version written in the same plan only when its writer runs before the function through triggers, directly or further upstream; otherwise the function reads the input's version from before the plan, without waiting for the write. The default triggers on every input, so every input is read in the same plan's version; with [`TablesTrigger`](https://docs.tabsdata.com/api/category/functions/trigger/tablestrigger), list every input the function must read in that version.
+Only triggers order the functions of an execution plan. An input gets the version written in the same plan only when its writer runs before the function through triggers, directly or further upstream; otherwise the function reads the input's version from before the plan, without waiting for the write. The default triggers on every input, so every input is read in the same plan's version; with [`TablesTrigger`](https://docs.tabsdata.com/api/category/functions/trigger/tablestrigger), list every input the function must read in that version. Registration refuses triggers that would close a cycle back to the function.
 
 parameter
 

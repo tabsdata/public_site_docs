@@ -10,10 +10,6 @@ The `PostgresSrc` connector can be used by a publisher function to read data fro
 
 The `PostgresDest` connector can be used by a subscriber function to write data from a Tabsdata table into Postgres.
 
-warning
-
-The PostgreSQL connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Publisher
 
 The `PostgresSrc` connector can be used by a publisher function to read data from Postgres into a Tabsdata table. [See the full publisher walkthrough](https://docs.tabsdata.com/tutorials/publishers/postgres)

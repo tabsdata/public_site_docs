@@ -859,4 +859,80 @@ result
 
 2 rows
 
+## Conditional Values
+
+Pick a value for each row from a condition
+
+when.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col, lit, when
+
+@transformer(
+    input_tables=["orders"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = when(col("amount") >= 100).then(lit("large")).otherwise(lit("small")).alias("size")
+    return tf.with_columns(expr)
+```
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+result
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | large |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows
+
+Chain conditions; the first one that holds decides the value
+
+when.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col, lit, when
+
+@transformer(
+    input_tables=["orders"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = when(col("amount") >= 200).then(lit("large")).when(col("amount") >= 100).then(lit("medium")).otherwise(lit("small")).alias("size")
+    return tf.with_columns(expr)
+```
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+result
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | medium |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows
+
 See [TableFrame API Guide](https://docs.tabsdata.com/developer/guide/tables) for the whole API in one place.

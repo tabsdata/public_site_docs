@@ -10,10 +10,6 @@ Before you begin
 
 This tutorial shows how to set up an Oracle publisher that runs one or more `SELECT` queries against an Oracle database and writes the results into Tabsdata Tables.
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 What you’ll do
 
 1.  [Configure a connection to Oracle](#configure-a-connection-to-oracle)

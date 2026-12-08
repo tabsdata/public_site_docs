@@ -1,19 +1,17 @@
 # tdk connection check
 
-> Check that a collection's connection connects, as a server-side probe.
+> Check that a collection's connection connects, now, through the server.
 
 Source: https://docs.tabsdata.com/cli/tdk/connection/check
 
-Check that a collection's connection connects, as a server-side probe.
+Check that a collection's connection connects, now, through the server.
 
-A check that ran and could not connect exits 0 with 'ok: false' in its result
+A check that ran and could not connect, ran out of time or is not supported exits 0 with its 'check\_status'
 
 ```bash
 tdk connection check \
   --proj quickstart \
   --name sales_data \
-  --no-wait \
-  --timeout timeout-example \
   --conn-file conn-postgres.yaml \
   --metadata \
   --sample sample-example \
@@ -29,8 +27,6 @@ tdk connection check \
 | --- | --- | --- | --- |
 | `--proj, -P` | string | Optional | Project to target; overrides the pinned project. Prompted for when a command needs one and neither is set. |
 | `--name, -n` | string | Optional | Name of the source/destination collection whose connection to use. Default: the pinned collection. |
-| `--no-wait` | flag | Optional | Return at once instead of waiting for the probe to end. Exits 7 when '--timeout' runs out and 8 when the probe did not succeed. |
-| `--timeout` | string | Optional | Stop waiting after S seconds, at most 300. Default: 60. |
 | `--conn-file` | string | Optional | Check this connection document ('-' for stdin) here instead, with the locally installed connector and no server. |
 | `--metadata` | flag | Optional | With '--conn-file': also list the entities. |
 | `--sample` | string | Optional | With '--conn-file': also read rows of FQN. |

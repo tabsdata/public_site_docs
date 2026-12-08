@@ -345,6 +345,152 @@ orders\_filled
 
 2 rows
 
+AI agent session
+
+❯make a new table that takes the sensor table and fills the missing temp values with the last reading before them
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `forward_fill()` carries the last non-null value down over the nulls below it. A null in the first row stays null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["sensor"],
+  output_tables=["sensor_filled"],
+)
+def fill_temps(sensor: TableFrameSpec) -> TableFrameSpec:
+  return sensor.with_columns(col("temp").forward_fill())
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/sensor\_filled is live — the two missing temps carry 21.5 down:
+
+```
+┌──────┬──────┐
+│ hour │ temp │
+├──────┼──────┤
+│ 1    │ 21.5 │
+├──────┼──────┤
+│ 2    │ 21.5 │
+├──────┼──────┤
+│ 3    │ 21.5 │
+├──────┼──────┤
+│ 4    │ 22.0 │
+└──────┴──────┘
+```
+
+Transformed tables
+
+sensor
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | null |
+| 3 | null |
+| 4 | 22.0 |
+
+4 rows
+
+sensor\_filled
+
+| hour | temp |
+| --- | --- |
+| 1 | 21.5 |
+| 2 | 21.5 |
+| 3 | 21.5 |
+| 4 | 22.0 |
+
+4 rows
+
+AI agent session
+
+❯make a new table that takes the contacts table and adds a phone column with mobile, or home when mobile is missing
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `coalesce()` takes the first non-null value across its columns, in the order given. A row that is null in all of them stays null.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["contacts"],
+  output_tables=["contacts_phone"],
+)
+def pick_phone(contacts: TableFrameSpec) -> TableFrameSpec:
+  return contacts.with_columns(coalesce(col("mobile"), col("home")).alias("phone"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/contacts\_phone is live — one phone per contact, null for Alan, who has neither:
+
+```
+┌───────┬──────────┬──────────┬──────────┐
+│ name  │  mobile  │   home   │  phone   │
+├───────┼──────────┼──────────┼──────────┤
+│ Ada   │ 555-0101 │ null     │ 555-0101 │
+├───────┼──────────┼──────────┼──────────┤
+│ Grace │ null     │ 555-0202 │ 555-0202 │
+├───────┼──────────┼──────────┼──────────┤
+│ Alan  │ null     │ null     │ null     │
+└───────┴──────────┴──────────┴──────────┘
+```
+
+Transformed tables
+
+contacts
+
+| name | mobile | home |
+| --- | --- | --- |
+| Ada | 555-0101 | null |
+| Grace | null | 555-0202 |
+| Alan | null | null |
+
+3 rows
+
+contacts\_phone
+
+| name | mobile | home | phone |
+| --- | --- | --- | --- |
+| Ada | 555-0101 | null | 555-0101 |
+| Grace | null | 555-0202 | 555-0202 |
+| Alan | null | null | null |
+
+3 rows
+
 ## Handle NaN values
 
 AI agent session
@@ -1512,5 +1658,72 @@ events\_formatted
 | --- |
 | 2024-03-15 |
 | 2024-11-01 |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the events table and turns the day column, written like 15/03/2024, into a date
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `str.strptime()` parses each string into the type you name, with the format you give: `%d/%m/%Y` here. A string that does not match the format fails the run.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["events"],
+  output_tables=["events_dated"],
+)
+def parse_days(events: TableFrameSpec) -> TableFrameSpec:
+  return events.with_columns(col("day").str.strptime(Date, "%d/%m/%Y"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/events\_dated is live — day is a Date now:
+
+```
+┌──────────┬────────────┐
+│  event   │    day     │
+├──────────┼────────────┤
+│ signup   │ 2024-03-15 │
+├──────────┼────────────┤
+│ purchase │ 2024-11-01 │
+└──────────┴────────────┘
+```
+
+Transformed tables
+
+events
+
+| eventString | dayString |
+| --- | --- |
+| signup | 15/03/2024 |
+| purchase | 01/11/2024 |
+
+2 rows
+
+events\_dated
+
+| eventString | dayDate |
+| --- | --- |
+| signup | 2024-03-15 |
+| purchase | 2024-11-01 |
 
 2 rows

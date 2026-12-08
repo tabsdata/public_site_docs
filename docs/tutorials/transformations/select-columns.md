@@ -1315,3 +1315,147 @@ records\_renamed
 | Grace | c2 |
 
 2 rows
+
+## Set a value by condition
+
+AI agent session
+
+❯make a new table that takes the orders table and adds a size column that is large when amount is at least 100 and small otherwise
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `when().then().otherwise()` picks a value for each row: the `then` value where the condition holds, the `otherwise` value everywhere else.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["orders"],
+  output_tables=["orders_sized"],
+)
+def size_orders(orders: TableFrameSpec) -> TableFrameSpec:
+  return orders.with_columns(when(col("amount") >= 100).then(lit("large")).otherwise(lit("small")).alias("size"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/orders\_sized is live — a size column, large for the two orders of 100 or more:
+
+```
+┌──────────┬────────┬───────┐
+│ order_id │ amount │ size  │
+├──────────┼────────┼───────┤
+│ 1        │ 120    │ large │
+├──────────┼────────┼───────┤
+│ 2        │ 45     │ small │
+├──────────┼────────┼───────┤
+│ 3        │ 300    │ large │
+└──────────┴────────┴───────┘
+```
+
+Transformed tables
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+orders\_sized
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | large |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows
+
+AI agent session
+
+❯make a new table that takes the orders table and adds a size column: large from 200, medium from 100, small below that
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — chained `when().then()` pairs are tried in order. The first condition that holds decides the value. `otherwise` covers the rows where none holds.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["orders"],
+  output_tables=["orders_banded"],
+)
+def band_orders(orders: TableFrameSpec) -> TableFrameSpec:
+  return orders.with_columns(when(col("amount") >= 200).then(lit("large")).when(col("amount") >= 100).then(lit("medium")).otherwise(lit("small")).alias("size"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/orders\_banded is live — a size column with three bands:
+
+```
+┌──────────┬────────┬────────┐
+│ order_id │ amount │  size  │
+├──────────┼────────┼────────┤
+│ 1        │ 120    │ medium │
+├──────────┼────────┼────────┤
+│ 2        │ 45     │ small  │
+├──────────┼────────┼────────┤
+│ 3        │ 300    │ large  │
+└──────────┴────────┴────────┘
+```
+
+Transformed tables
+
+orders
+
+| order\_id | amount |
+| --- | --- |
+| 1 | 120 |
+| 2 | 45 |
+| 3 | 300 |
+
+3 rows
+
+orders\_banded
+
+| order\_id | amount | size |
+| --- | --- | --- |
+| 1 | 120 | medium |
+| 2 | 45 | small |
+| 3 | 300 | large |
+
+3 rows

@@ -12,7 +12,7 @@ Source: https://docs.tabsdata.com/cli/tdk/
 | [Projects](https://docs.tabsdata.com/cli/tdk/project/) | `create`, `delete`, `get`, `graph`, `list`, `secrets`, `tag-delete`, `tag-keys`, `tag-list`, `tag-set`, `tag-values`, `topology-list`, `update` |
 | [Collections](https://docs.tabsdata.com/cli/tdk/collection/) | `create`, `delete`, `get`, `list`, `tag-delete`, `tag-list`, `tag-set`, `update` |
 | [Groups](https://docs.tabsdata.com/cli/tdk/group/) | `create`, `delete`, `get`, `list`, `tag-delete`, `tag-list`, `tag-set`, `update` |
-| [Connections](https://docs.tabsdata.com/cli/tdk/connection/) | `check`, `entities`, `get`, `list`, `probe`, `refresh`, `sample`, `template`, `types`, `validate` |
+| [Connections](https://docs.tabsdata.com/cli/tdk/connection/) | `check`, `entities`, `get`, `list`, `refresh`, `sample`, `template`, `types`, `validate` |
 | [Functions](https://docs.tabsdata.com/cli/tdk/fn/) | `bundle`, `check`, `delete`, `disable`, `enable`, `get`, `list`, `patch`, `patches`, `register`, `tag-delete`, `tag-list`, `tag-set`, `trigger`, `update` |
 | [Function Runs](https://docs.tabsdata.com/cli/tdk/fnrun/) | `diagnose`, `get`, `list`, `logs`, `recover`, `replay` |
 | [Plans](https://docs.tabsdata.com/cli/tdk/plan/) | `cancel`, `diagnose`, `get`, `list`, `logs`, `monitor`, `recover` |

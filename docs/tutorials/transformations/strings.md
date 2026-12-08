@@ -1985,3 +1985,72 @@ access\_parsed
 | 10.0.0.1 - - \[12/Mar/2024:09:15:00 +0000\] "GET /users" | 10.0.0.1 | 12/Mar/2024:09:15:00 +0000 | GET | /users |
 
 1 row
+
+## Hash a column
+
+AI agent session
+
+❯make a new table that takes the users table and adds a SHA-256 hash of the email column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `sha256()` writes each value's digest as 64 hex characters. The digest depends only on the value and is the same in every release, which suits masking and keys.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["users"],
+  output_tables=["users_hashed"],
+)
+def hash_emails(users: TableFrameSpec) -> TableFrameSpec:
+  return users.with_columns(sha256(col("email")).alias("email_hash"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/users\_hashed is live — a 64-character digest beside each email:
+
+```
+┌─────────┬───────────────────┬──────────────────────────────────────────────────────────────────┐
+│ user_id │       email       │                            email_hash                            │
+├─────────┼───────────────────┼──────────────────────────────────────────────────────────────────┤
+│ 1       │ ada@example.com   │ b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72 │
+├─────────┼───────────────────┼──────────────────────────────────────────────────────────────────┤
+│ 2       │ grace@example.com │ b533d4547eaa5a0fa955965a1ca393ccd2ea013032a105726f232eb41bddc4fa │
+└─────────┴───────────────────┴──────────────────────────────────────────────────────────────────┘
+```
+
+Transformed tables
+
+users
+
+| user\_id | email |
+| --- | --- |
+| 1 | ada@example.com |
+| 2 | grace@example.com |
+
+2 rows
+
+users\_hashed
+
+| user\_id | email | email\_hash |
+| --- | --- | --- |
+| 1 | ada@example.com | b5fc85e55755f9e0d030a10ab4429b6b2944855f9a0d60077fe832becbc41d72 |
+| 2 | grace@example.com | b533d4547eaa5a0fa955965a1ca393ccd2ea013032a105726f232eb41bddc4fa |
+
+2 rows

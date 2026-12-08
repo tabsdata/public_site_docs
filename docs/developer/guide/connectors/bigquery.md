@@ -8,19 +8,19 @@ Use the `BigQueryDest` connector to write data from a Tabsdata table into BigQue
 
 The BigQuery connector is a write-only connector that works by staging your Tabsdata Tables as Parquet files into a GCS staging bucket, then calling a BigQuery load job to write data from the staging bucket into your BigQuery Tables.
 
-## Refresher on Connector Usage
+Refresher on Connector Usage
 
 A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into BigQuery as three distinct layers.
 
-### Layer 1: Connector Layer
+**Layer 1: Connector Layer**
 
 A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of data integration, defining the logic for transporting data between Tabsdata and other systems.
 
-### Layer 2: Function Layer
+**Layer 2: Function Layer**
 
 Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-### Layer 3: Connection Layer
+**Layer 3: Connection Layer**
 
 Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
 

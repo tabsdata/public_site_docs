@@ -14,6 +14,8 @@ class FrameMetadata(
     typed: bool = True,
     parsing: ParseOptions | None = None,
     columns: MetadataSpec | None = None,
+    rules: tuple[ColumnsRule, ...] = (),
+    inception: SystemColumnsInception = SystemColumnsInception.CREATE_ALL,
 )
 ```
 
@@ -64,3 +66,15 @@ parameter
 `columns`[MetadataSpec](https://docs.tabsdata.com/api/module/tabsdatak-spi#tabsdatak.spi.MetadataSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict)\[[str](https://docs.python.org/3/library/stdtypes.html#str), [str](https://docs.python.org/3/library/stdtypes.html#str) | [int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [bool](https://docs.python.org/3/library/functions.html#bool)\] | None)
 
 Each entry is added as a column holding its value on every row, by convention named with a leading `@`.
+
+parameter
+
+`rules`[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)\[[ColumnsRule](https://docs.tabsdata.com/api/category/spi/spi/columnsrule), ...\]
+
+Applied in order to the columns of the frame, each to the columns the previous ones left. A rule matching no column does nothing.
+
+parameter
+
+`inception`[SystemColumnsInception](https://docs.tabsdata.com/api/category/spi/spi/systemcolumnsinception)
+
+Which system columns serving creates for the frame.

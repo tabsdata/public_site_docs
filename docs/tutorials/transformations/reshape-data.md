@@ -221,3 +221,411 @@ people\_flat
 | Grace | Arlington | 22201 |
 
 2 rows
+
+## Build a struct column
+
+AI agent session
+
+❯make a new table that takes the people table and combines city and zip into one address column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `struct()` packs its columns into one struct column, with a field for each.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_packed"],
+)
+def pack_address(people: TableFrameSpec) -> TableFrameSpec:
+  return people.select(col("name"), struct(col("city"), col("zip")).alias("address"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_packed is live — city and zip are fields of address now:
+
+```
+┌───────┬───────────────────────────────┐
+│ name  │            address            │
+├───────┼───────────────────────────────┤
+│ Ada   │ {city: Austin, zip: 78701}    │
+├───────┼───────────────────────────────┤
+│ Grace │ {city: Arlington, zip: 22201} │
+└───────┴───────────────────────────────┘
+```
+
+Transformed tables
+
+people
+
+| name | city | zip |
+| --- | --- | --- |
+| Ada | Austin | 78701 |
+| Grace | Arlington | 22201 |
+
+2 rows
+
+people\_packed
+
+| name | address |
+| --- | --- |
+| Ada | {city: Austin, zip: 78701} |
+| Grace | {city: Arlington, zip: 22201} |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the people table and adds the city from the address struct as its own column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `struct.field("city")` reads one field out of the struct and keeps the struct as it is. `unnest()` would expand every field instead.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_city"],
+)
+def address_city(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("address").struct.field("city"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_city is live — city next to the address it came from:
+
+```
+┌───────┬───────────────────────────────┬───────────┐
+│ name  │            address            │   city    │
+├───────┼───────────────────────────────┼───────────┤
+│ Ada   │ {city: Austin, zip: 78701}    │ Austin    │
+├───────┼───────────────────────────────┼───────────┤
+│ Grace │ {city: Arlington, zip: 22201} │ Arlington │
+└───────┴───────────────────────────────┴───────────┘
+```
+
+Transformed tables
+
+people
+
+| name | address |
+| --- | --- |
+| Ada | {city: Austin, zip: 78701} |
+| Grace | {city: Arlington, zip: 22201} |
+
+2 rows
+
+people\_city
+
+| name | address | city |
+| --- | --- | --- |
+| Ada | {city: Austin, zip: 78701} | Austin |
+| Grace | {city: Arlington, zip: 22201} | Arlington |
+
+2 rows
+
+## Build a list column
+
+AI agent session
+
+❯make a new table that takes the scores table and puts q1, q2 and q3 into one list column
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — `concat_list()` puts its columns' values into one list for each row, in the order given.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["scores"],
+  output_tables=["scores_listed"],
+)
+def collect_scores(scores: TableFrameSpec) -> TableFrameSpec:
+  return scores.select(col("student"), concat_list(col("q1"), col("q2"), col("q3")).alias("scores"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/scores\_listed is live — one list of three scores per student:
+
+```
+┌─────────┬──────────────┐
+│ student │    scores    │
+├─────────┼──────────────┤
+│ Ada     │ [80, 70, 90] │
+├─────────┼──────────────┤
+│ Grace   │ [45, 85, 60] │
+└─────────┴──────────────┘
+```
+
+Transformed tables
+
+scores
+
+| student | q1 | q2 | q3 |
+| --- | --- | --- | --- |
+| Ada | 80 | 70 | 90 |
+| Grace | 45 | 85 | 60 |
+
+2 rows
+
+scores\_listed
+
+| student | scores |
+| --- | --- |
+| Ada | \[80, 70, 90\] |
+| Grace | \[45, 85, 60\] |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the posts table and counts the tags of each post
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the `list` namespace works on list columns. `list.len()` counts the items of each list.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["posts"],
+  output_tables=["posts_tag_count"],
+)
+def count_tags(posts: TableFrameSpec) -> TableFrameSpec:
+  return posts.with_columns(col("tags").list.len().alias("tag_count"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/posts\_tag\_count is live — a tag count per post:
+
+```
+┌───────┬────────────┬───────────┐
+│ title │    tags    │ tag_count │
+├───────┼────────────┼───────────┤
+│ Intro │ [sql, etl] │ 2         │
+├───────┼────────────┼───────────┤
+│ Joins │ [python]   │ 1         │
+└───────┴────────────┴───────────┘
+```
+
+Transformed tables
+
+posts
+
+| title | tags |
+| --- | --- |
+| Intro | \[sql, etl\] |
+| Joins | \[python\] |
+
+2 rows
+
+posts\_tag\_count
+
+| title | tags | tag\_count |
+| --- | --- | --- |
+| Intro | \[sql, etl\] | 2 |
+| Joins | \[python\] | 1 |
+
+2 rows
+
+## Encode a binary column
+
+AI agent session
+
+❯make a new table that takes the people table and adds the name as hex-encoded bytes
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the `bin` namespace works on binary columns. The name is cast to `Binary` first. `bin.encode("hex")` then writes each value's bytes as hexadecimal text.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_hex"],
+)
+def encode_hex(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("name").cast(Binary).bin.encode("hex").alias("name_hex"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_hex is live — the name's bytes as hex:
+
+```
+┌───────┬────────────┐
+│ name  │  name_hex  │
+├───────┼────────────┤
+│ Ada   │ 416461     │
+├───────┼────────────┤
+│ Grace │ 4772616365 │
+└───────┴────────────┘
+```
+
+Transformed tables
+
+people
+
+| nameString |
+| --- |
+| Ada |
+| Grace |
+
+2 rows
+
+people\_hex
+
+| nameString | name\_hexString |
+| --- | --- |
+| Ada | 416461 |
+| Grace | 4772616365 |
+
+2 rows
+
+AI agent session
+
+❯make a new table that takes the people table and adds the name as base64-encoded bytes
+
+⏺
+
+Needs a transformer. Getting its guide.
+
+Called tabsdata 2 times (ctrl+o to expand)
+
+⏺
+
+Generating — the name is cast to `Binary` first. `bin.encode("base64")` then writes each value's bytes as base64 text.
+
+Called tabsdata 3 times (ctrl+o to expand)
+
+⏺
+
+The transformer, registered in subscriptions:
+
+```python
+@transformer(
+  input_tables=["people"],
+  output_tables=["people_base64"],
+)
+def encode_base64(people: TableFrameSpec) -> TableFrameSpec:
+  return people.with_columns(col("name").cast(Binary).bin.encode("base64").alias("name_b64"))
+```
+
+⏺
+
+Execution committed, 0 failures.
+
+⏺
+
+subscriptions/people\_base64 is live — the name's bytes as base64:
+
+```
+┌───────┬──────────┐
+│ name  │ name_b64 │
+├───────┼──────────┤
+│ Ada   │ QWRh     │
+├───────┼──────────┤
+│ Grace │ R3JhY2U= │
+└───────┴──────────┘
+```
+
+Transformed tables
+
+people
+
+| nameString |
+| --- |
+| Ada |
+| Grace |
+
+2 rows
+
+people\_base64
+
+| nameString | name\_b64String |
+| --- | --- |
+| Ada | QWRh |
+| Grace | R3JhY2U= |
+
+2 rows

@@ -4,6 +4,8 @@ Source: https://docs.tabsdata.com/api/category/connectors/destination/
 
 |  |  |
 | --- | --- |
+| [`AwsGlueDest`](https://docs.tabsdata.com/api/category/connectors/destination/awsgluedest) | AWS Glue destination for `@subscriber` -- one output slot per table. |
+| [`AwsGlueDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/awsgluedestconn) | AWS Glue Data Catalog connection used by `AwsGlueDest`. |
 | [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-clickhouse) | Azure Blob staging area for `ClickHouseDest`. |
 | [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-druid) | Azure Blob staging area for `DruidDest`. |
 | [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-starrocks) | Azure Blob staging area for `StarRocksDest`. |
@@ -35,6 +37,7 @@ Source: https://docs.tabsdata.com/api/category/connectors/destination/
 | [`LocalFileDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/localfiledestconn) | LocalFile connection used by `LocalFileDest`. |
 | [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-bigquery) | How `if_table_exists="merge"` matches incoming rows onto a target table. |
 | [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-databricks) | How `if_table_exists="merge"` matches incoming rows onto a target table. |
+| [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-redshift) | How `if_table_exists="merge"` matches incoming rows onto a target table. |
 | [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake) | How `if_table_exists="merge"` matches incoming rows onto a target table. |
 | [`MongoDBDest`](https://docs.tabsdata.com/api/category/connectors/destination/mongodbdest) | MongoDB destination for `@subscriber` -- one slot per collection. |
 | [`MongoDBDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/mongodbdestconn) | MongoDB connection used by `MongoDBDest`. |
@@ -46,10 +49,13 @@ Source: https://docs.tabsdata.com/api/category/connectors/destination/
 | [`OracleDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/oracledestconn) | Oracle connection used by `OracleDest`. |
 | [`PostgresDest`](https://docs.tabsdata.com/api/category/connectors/destination/postgresdest) | Postgres destination for `@subscriber` -- one target table per slot. |
 | [`PostgresDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/postgresdestconn) | Postgres connection used by `PostgresDest`. |
+| [`RedshiftDest`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdest) | Amazon Redshift destination for `@subscriber` -- one output slot per table. |
+| [`RedshiftDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdestconn) | Amazon Redshift connection, to a provisioned cluster or a serverless workgroup. |
 | [`S3Dest`](https://docs.tabsdata.com/api/category/connectors/destination/s3dest) | S3 destination for `@subscriber` -- one target file per path. |
 | [`S3DestConn`](https://docs.tabsdata.com/api/category/connectors/destination/s3destconn) | S3 connection used by `S3Dest`. |
 | [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-clickhouse) | S3 staging area for `ClickHouseDest`. |
 | [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-druid) | S3 staging area for `DruidDest`. |
+| [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-redshift) | S3 staging area for `RedshiftDest`. |
 | [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-starrocks) | S3 staging area for `StarRocksDest`. |
 | [`SnowflakeDest`](https://docs.tabsdata.com/api/category/connectors/destination/snowflakedest) | Snowflake destination for `@subscriber` -- one output slot per table. |
 | [`SnowflakeDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/snowflakedestconn) | Snowflake account connection. |

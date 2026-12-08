@@ -2,7 +2,7 @@
 
 Source: https://docs.tabsdata.com/cli/explorer
 
-168 commands
+167 commands
 
 tdk
 

@@ -8,10 +8,6 @@ Before you begin
 
 [Create a Project](https://docs.tabsdata.com/developer/tutorials/managing-projects/create)
 
-warning
-
-The PostgreSQL CDC connector needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 The PostgreSQL CDC publisher captures row-level changes (inserts, updates, deletes) from a PostgreSQL database using WAL logical replication, decoded by the `wal2json` output plugin. Postgres logical replication requires a replication slot — a persistent cursor on the WAL the database will not garbage-collect until the consumer confirms. A long-lived stream worker hands the captured changes to the publisher in batches, so this uses `@stream_publisher` rather than `@publisher`.
 
 What you’ll do

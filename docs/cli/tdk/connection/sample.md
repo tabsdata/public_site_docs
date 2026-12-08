@@ -1,12 +1,12 @@
 # tdk connection sample
 
-> Read sample rows of a catalog entity, as a server-side probe. The rows
+> Read sample rows of a catalog entity. The server reads them from the
 
 Source: https://docs.tabsdata.com/cli/tdk/connection/sample
 
-Read sample rows of a catalog entity, as a server-side probe. The rows
+Read sample rows of a catalog entity. The server reads them from the
 
-are kept on the server for ten minutes and the read is audit-logged
+external system and returns them, never stores them, and audit-logs each read
 
 ```bash
 tdk connection sample \
@@ -14,8 +14,6 @@ tdk connection sample \
   --entity entity-example \
   --name sales_data \
   --len 20 \
-  --no-wait \
-  --timeout timeout-example \
   --format table \
   --browse \
   --wrap \
@@ -27,10 +25,8 @@ tdk connection sample \
 | --- | --- | --- | --- |
 | `--proj, -P` | string | Optional | Project to target; overrides the pinned project. Prompted for when a command needs one and neither is set. |
 | `--entity` | string | Required | Catalog entity to read rows of (see 'tdk connection entities'). |
-| `--name, -n` | string | Optional | Name of the source/destination collection whose connection to use. Default: the pinned collection. Defaults to `<function pinned.<locals>.default at 0x10b5d1260>`. |
+| `--name, -n` | string | Optional | Name of the source/destination collection whose connection to use. Default: the pinned collection. Defaults to `<function pinned.<locals>.default at 0x10b715940>`. |
 | `--len` | string | Optional | Rows to read. Defaults to `20`. |
-| `--no-wait` | flag | Optional | Return at once instead of waiting for the probe to end. Exits 7 when '--timeout' runs out and 8 when the probe did not succeed. |
-| `--timeout` | string | Optional | Stop waiting after S seconds, at most 300. Default: 60. |
 | `-o, --format` | table \| json \| yaml | Optional | Output format. 'json' and 'yaml' give a listing as an array and table data as one object per row. |
 | `--browse, --print` | flag | Optional | Open the table in a viewer that scrolls both ways, or print it and return. |
 | `--wrap` | flag | Optional | Show every value whole, wrapping long and multi-line values inside their column instead of cutting them. |

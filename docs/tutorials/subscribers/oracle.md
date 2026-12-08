@@ -10,10 +10,6 @@ Before you begin
 
 [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent)
 
-warning
-
-The Oracle connector needs the `oracledb` driver, which Tabsdata does not redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) to add it to your Tabsdata server.
-
 ## Write tables out to Oracle
 
 One entry in `tables` per input table, in order. `if_table_exists="replace"` overwrites each destination table with the frame. How a changed schema is handled depends on the destination; see [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution).

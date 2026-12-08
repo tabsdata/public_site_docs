@@ -24,12 +24,14 @@ Source: https://docs.tabsdata.com/api/category/
 **Tableframe**
 
 -   [TableFrame](https://docs.tabsdata.com/api/category/tableframe/tableframe/)
--   [Attributes](https://docs.tabsdata.com/api/category/tableframe/schema)
--   [Aggregation](https://docs.tabsdata.com/api/category/tableframe/lazygroupby)
--   [Generation](https://docs.tabsdata.com/api/category/tableframe/lit)
+-   [Attributes](https://docs.tabsdata.com/api/category/tableframe/attributes/)
+-   [Aggregation](https://docs.tabsdata.com/api/category/tableframe/aggregation/)
+-   [Generation](https://docs.tabsdata.com/api/category/tableframe/generation/)
 -   [Projection](https://docs.tabsdata.com/api/category/tableframe/projection/)
 -   [Union](https://docs.tabsdata.com/api/category/tableframe/concat)
+-   [Manipulation](https://docs.tabsdata.com/api/category/tableframe/manipulation/)
 -   [Data Types](https://docs.tabsdata.com/api/category/tableframe/columndatatype)
+-   [Logic](https://docs.tabsdata.com/api/category/tableframe/logic/)
 -   [String](https://docs.tabsdata.com/api/category/tableframe/string/)
 -   [Date](https://docs.tabsdata.com/api/category/tableframe/exprdatetimenamespace)
 

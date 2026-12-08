@@ -42,4 +42,4 @@ Renamed. The collections in it kept their type, since type is fixed at creation 
 
 ⏺
 
-Worth knowing: `default`, `sources` and `destinations` are system groups and will refuse this. Renaming one is not something the server allows.
+Worth knowing: `default`, `sources` and `destinations` can be renamed the same way. They stay system groups. `@default`, `@sources` and `@destinations` still name them by kind, whatever they are called.

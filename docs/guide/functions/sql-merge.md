@@ -1,6 +1,6 @@
 # Merging into SQL destinations
 
-> How Subscriber Functions apply inserts, updates, and deletes to Snowflake, BigQuery, and Databricks tables.
+> How Subscriber Functions apply inserts, updates, and deletes to Snowflake, BigQuery, Databricks, and Amazon Redshift tables.
 
 Source: https://docs.tabsdata.com/guide/functions/sql-merge
 
@@ -8,7 +8,7 @@ When Subscribing data, you may need to dynamically update, delete, and insert re
 
 Tabsdata supports **sql merge** writes. Users can specify key columns to match records and an operation column that tells Tabsdata whether to insert, update, or delete each row. The Subscriber returns the changes, and the connector applies them to the destination table.
 
-Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake), [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery), and [Databricks](https://docs.tabsdata.com/guide/connectors/databricks) connectors.
+Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake), [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery), [Databricks](https://docs.tabsdata.com/guide/connectors/databricks), and [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift) connectors. The Redshift page covers its own merge modes and schema evolution.
 
 ## Merge configuration
 
@@ -190,4 +190,4 @@ Tabsdata checks the configuration before writing and validates the incoming data
 | No shared data columns between the batch and destination | Runtime error. |
 | Several incoming columns match the same configured column name | Runtime error. |
 
-For field definitions, see the `MergeCfg` API reference for [Snowflake](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake), [BigQuery](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-bigquery), and [Databricks](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-databricks).
+For field definitions, see the `MergeCfg` API reference for [Snowflake](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake), [BigQuery](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-bigquery), [Databricks](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-databricks), and [Redshift](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-redshift).

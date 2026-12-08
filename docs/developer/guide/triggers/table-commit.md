@@ -86,7 +86,10 @@ If both `sales` and `inventory` tables are updated in the same execution plan, t
 
 If both `sales` and `inventory` were set to trigger this Function, then this Function would receive the newest version of both `sales` and `inventory`.
 
-This restriction prevents circular execution dependencies, since Tabsdata only checks trigger relationships for cycles.
+This restriction prevents circular execution dependencies. Registering or updating a Function is refused when it would close either of two loops:
+
+-   **Trigger loop:** the triggers would run Functions in a cycle. The error reads `Triggers would run functions in a cycle: ...`.
+-   **Transaction loop:** transactions would wait on each other. Collections that trigger each other are refused only when one execution would run both directions. The error reads `Transactions by '...' would wait on each other in a cycle when ... runs, through ...`.
 
 The behavior also applies to Table version references:
 

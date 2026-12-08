@@ -64,7 +64,7 @@ parameter
 
 parameter
 
-`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-postgres#tabsdatak.conn.postgres.CdcColumnsFormatSpec) (Literal\['columns', 'struct', 'map'\])
+`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-postgres#tabsdatak.conn.postgres.CdcColumnsFormatSpec) (Literal\['columns', '[struct](https://docs.tabsdata.com/api/category/tableframe/manipulation/struct)', 'map'\])
 
 Layout for the new (and old) columns payload on each change row -- `"columns"` (default), `"struct"` or `"map"`.
 

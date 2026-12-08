@@ -48,7 +48,7 @@ Beyond the privileges plain CDC needs, the connecting user must hold `SELECT` on
 
 parameter
 
-`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-mysql#tabsdatak.conn.mysql.CdcColumnsFormatSpec) (Literal\['columns', 'struct', 'map'\])
+`columns_format`[CdcColumnsFormatSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-mysql#tabsdatak.conn.mysql.CdcColumnsFormatSpec) (Literal\['columns', '[struct](https://docs.tabsdata.com/api/category/tableframe/manipulation/struct)', 'map'\])
 
 Layout for the new (and old, when present) columns payload on each change row -- `"columns"` (default), `"struct"` or `"map"`.
 

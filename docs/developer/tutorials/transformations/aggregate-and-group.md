@@ -850,4 +850,158 @@ def transform(tf: TableFrameSpec) -> TableFrameSpec:
     return result
 ```
 
+## Window Aggregations
+
+A group's total on every row of the group
+
+over.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+
+@transformer(
+    input_tables=["sales"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = col("amount").sum().over("region").alias("region_total")
+    return tf.with_columns(expr)
+```
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+result
+
+| region | amount | region\_total |
+| --- | --- | --- |
+| east | 100 | 150 |
+| east | 50 | 150 |
+| west | 70 | 70 |
+
+3 rows
+
+## Row Numbers
+
+Number the rows from 0
+
+int\_range.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe import functions as fn
+
+@transformer(
+    input_tables=["sales"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = fn.int_range(fn.len()).alias("position")
+    return tf.with_columns(expr)
+```
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+result
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 2 |
+
+3 rows
+
+Number the rows from 0 within each group
+
+int\_range.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe import functions as fn
+
+@transformer(
+    input_tables=["sales"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    expr = fn.int_range(fn.len()).over("region").alias("position")
+    return tf.with_columns(expr)
+```
+
+sales
+
+| region | amount |
+| --- | --- |
+| east | 100 |
+| east | 50 |
+| west | 70 |
+
+3 rows
+
+result
+
+| region | amount | position |
+| --- | --- | --- |
+| east | 100 | 0 |
+| east | 50 | 1 |
+| west | 70 | 0 |
+
+3 rows
+
+## Sorting Within Groups
+
+The top product of each region
+
+sort\_by.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+
+@transformer(
+    input_tables=["sales"],
+    output_tables=["result"],
+)
+def transform(tf: TableFrameSpec) -> TableFrameSpec:
+    result = tf.group_by("region").agg(col("product").sort_by("amount", descending=True).first().alias("top_product"))
+    return result
+```
+
+sales
+
+| region | product | amount |
+| --- | --- | --- |
+| east | pens | 100 |
+| east | ink | 50 |
+| west | paper | 70 |
+| west | tape | 90 |
+
+4 rows
+
+result
+
+| region | top\_product |
+| --- | --- |
+| east | pens |
+| west | tape |
+
+2 rows
+
 See [TableFrame API Guide](https://docs.tabsdata.com/developer/guide/tables) for the whole API in one place.

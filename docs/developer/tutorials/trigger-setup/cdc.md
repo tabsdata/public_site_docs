@@ -92,12 +92,6 @@ PostgreSQL logical replication is slot-based, so `PostgresCdcStreamSrc` takes fi
 
 `batch_max_secs=300` hands the changes to the publisher at least every 5 minutes while they arrive. `batch_max_rows` or `batch_max_bytes` make a batch due sooner once that many rows or bytes are waiting, but never sooner than `batch_min_secs`, which is at least 60 seconds. The buffer settings in `src_cfg` only decide when the worker writes to a file. See [Batch parameters](https://docs.tabsdata.com/developer/guide/functions/stream-publishers#batch-parameters).
 
-## Drivers
-
-warning
-
-PostgreSQL CDC needs the `psycopg2-binary` driver, which Tabsdata does not redistribute. Add the driver with `tdkserver venv update`, as described in [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers).
-
 ## What to do next
 
 [Trigger off a Kafka Stream](https://docs.tabsdata.com/developer/tutorials/trigger-setup/kafka) covers the fourth stream source, which uses the same batch parameters against a topic.

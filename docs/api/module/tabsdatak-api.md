@@ -287,13 +287,7 @@ TableNameSpec: str
 type\_alias
 
 ```python
-TableNamesSpec: list[TableNameSpec]
-```
-
-**Resolved type:**
-
-```python
-list[str]
+TableNamesSpec: list[str]
 ```
 
 * * *

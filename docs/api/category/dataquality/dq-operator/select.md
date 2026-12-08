@@ -38,7 +38,7 @@ Table the selected rows are written to; a valid table name (required).
 
 parameter
 
-`include_quality_columns`[IncludeQualityColumnsSpec](https://docs.tabsdata.com/api/module/tabsdatak-dataquality#tabsdatak.dataquality.IncludeQualityColumnsSpec) (Literal\['none', 'criteria', 'all'\])
+`include_quality_columns`[IncludeQualityColumnsSpec](https://docs.tabsdata.com/api/module/tabsdatak-dataquality#tabsdatak.dataquality.IncludeQualityColumnsSpec) (Literal\['none', 'criteria', '[all](https://docs.tabsdata.com/api/category/tableframe/projection/all)'\])
 
 Verdict columns to carry into `to_table`: `"none"`, `"criteria"` or `"all"` (default `"none"`).
 

@@ -14,7 +14,7 @@ class Expr
 
 A lazy column expression evaluated against a [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe).
 
-Create expressions with [`col`](https://docs.tabsdata.com/api/category/tableframe/projection/col) / [`lit`](https://docs.tabsdata.com/api/category/tableframe/lit) from `tabsdatak.tableframe.functions` and pass them to a frame's `select`, `filter`, `with_columns` or `group_by().agg`. Operators are element-wise; reducers (`sum`, `mean`, `min` ...) collapse a group. Date/time and string helpers live under `dt` and `str`.
+Create expressions with [`col`](https://docs.tabsdata.com/api/category/tableframe/projection/col) / [`lit`](https://docs.tabsdata.com/api/category/tableframe/generation/lit) from `tabsdatak.tableframe.functions` and pass them to a frame's `select`, `filter`, `with_columns` or `group_by().agg`. Operators are element-wise; reducers (`sum`, `mean`, `min` ...) collapse a group. Date/time and string helpers live under `dt` and `str`.
 
 ## Examples
 
@@ -27,15 +27,33 @@ tf.group_by("g").agg(col("a").sum().alias("total"))
 
 property
 
+`bin`[ExprBinaryNameSpace](https://docs.tabsdata.com/api/category/tableframe/manipulation/exprbinarynamespace)
+
+Namespace of binary operations for binary columns.
+
+property
+
 `dt`[ExprDateTimeNameSpace](https://docs.tabsdata.com/api/category/tableframe/exprdatetimenamespace)
 
 Namespace of date and time operations for temporal columns.
 
 property
 
+`list`[ExprListNameSpace](https://docs.tabsdata.com/api/category/tableframe/manipulation/exprlistnamespace)
+
+Namespace of list operations for list columns.
+
+property
+
 `str`[ExprStringNameSpace](https://docs.tabsdata.com/api/category/tableframe/string/exprstringnamespace)
 
 Namespace of string operations for string columns.
+
+property
+
+`struct`[ExprStructNameSpace](https://docs.tabsdata.com/api/category/tableframe/manipulation/exprstructnamespace)
+
+Namespace of struct operations for struct columns.
 
 ## Methods
 
@@ -285,7 +303,7 @@ method
 def count() -> Expr
 ```
 
-Count the non-null elements in the group; see `len`.
+Count the non-null elements in the group; see [`len`](https://docs.tabsdata.com/api/category/tableframe/aggregation/len).
 
 **Example:**
 
@@ -343,6 +361,40 @@ A negative offset counts from the end:
 
 ```python
 tf.select(col("a").slice(-2))  # the last two values
+```
+
+method
+
+`cum_sum`
+
+```python
+def cum_sum(*, reverse: bool = False) -> Expr
+```
+
+Return the running total: each element plus all the ones before it.
+
+The total follows the order of the rows, so order them first, or give the order to `over` with `order_by`. Null elements stay null and do not add to the total.
+
+**Parameters:**
+
+parameter
+
+`reverse`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+Accumulate from the last row backwards.
+
+**Example:**
+
+```python
+tf.sort("id").with_columns(col("v").cum_sum().alias("running"))
+```
+
+Within each group, in a given order:
+
+```python
+tf.with_columns(
+    col("v").cum_sum().over("g", order_by="id").alias("running")
+)
 ```
 
 method
@@ -480,6 +532,109 @@ tf.select(col("name").cast(Int64, strict=False))
 
 method
 
+`sort_by`
+
+```python
+def sort_by(
+    by: IntoExpr | Iterable[IntoExpr],
+    *more_by: IntoExpr = (),
+    descending: bool | Sequence[bool] = False,
+    nulls_last: bool | Sequence[bool] = False,
+    multithreaded: bool = True,
+    maintain_order: bool = False,
+) -> Expr
+```
+
+Sort this column by the values of other columns.
+
+The elements are reordered within the column only: in a `select` or `with_columns` the other columns stay as they were, so the rows no longer line up. Use it inside an aggregation, or sort the whole [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) with `TableFrame.sort`.
+
+**Parameters:**
+
+parameter
+
+`by`IntoExpr | [Iterable](https://docs.python.org/3/library/typing.html#typing.Iterable)\[IntoExpr\] ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None | Iterable\[[int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None\])
+
+Columns or expressions to sort by. A string is read as a column name.
+
+parameter
+
+`*more_by`IntoExpr ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None)
+
+Additional columns to sort by, as positional arguments.
+
+parameter
+
+`descending`[bool](https://docs.python.org/3/builtins/functions.html#bool) | [Sequence](https://docs.python.org/3/library/typing.html#typing.Sequence)\[[bool](https://docs.python.org/3/builtins/functions.html#bool)\]
+
+Sort in descending order; a single value, or one per column.
+
+parameter
+
+`nulls_last`[bool](https://docs.python.org/3/builtins/functions.html#bool) | [Sequence](https://docs.python.org/3/library/typing.html#typing.Sequence)\[[bool](https://docs.python.org/3/builtins/functions.html#bool)\]
+
+Place nulls last; a single value, or one per column.
+
+parameter
+
+`multithreaded`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+Sort using several threads.
+
+parameter
+
+`maintain_order`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+Keep the order of elements that compare equal.
+
+**Example:**
+
+```python
+tf.group_by("g").agg(col("v").sort_by("id").last().alias("latest"))
+```
+
+method
+
+`shift`
+
+```python
+def shift(n: int | IntoExprColumn = 1, *, fill_value: IntoExpr | None = None) -> Expr
+```
+
+Move every element down by a number of rows.
+
+Row `i` gets the element of row `i - n`, so `shift(1)` gives the previous row's value and `shift(-1)` the next one's. The rows left without a value are null, unless `fill_value` is given. The result follows the order of the rows, so order them first, or give the order to `over` with `order_by`.
+
+**Parameters:**
+
+parameter
+
+`n`[int](https://docs.python.org/3/builtins/functions.html#int) | IntoExprColumn ([int](https://docs.python.org/3/library/functions.html#int) | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str))
+
+Number of rows to move by; negative to move up.
+
+parameter
+
+`fill_value`IntoExpr | None ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None | None)
+
+Value for the rows left without one.
+
+**Example:**
+
+```python
+tf.sort("id").with_columns(col("v").shift(1).alias("previous"))
+```
+
+Within each group, in a given order:
+
+```python
+tf.with_columns(
+    col("v").shift(1).over("g", order_by="id").alias("previous")
+)
+```
+
+method
+
 `fill_null`
 
 ```python
@@ -550,6 +705,32 @@ Value or expression to substitute for NaN.
 
 ```python
 tf.with_columns(col("v").fill_nan(0.0))
+```
+
+method
+
+`forward_fill`
+
+```python
+def forward_fill(limit: int | None = None) -> Expr
+```
+
+Replace each null with the last value before it that is not null.
+
+The fill follows the order of the rows, so order them first, or give the order to `over` with `order_by`. Nulls before the first value stay null.
+
+**Parameters:**
+
+parameter
+
+`limit`[int](https://docs.python.org/3/builtins/functions.html#int) | None
+
+Maximum consecutive nulls to fill.
+
+**Example:**
+
+```python
+tf.sort("id").with_columns(col("v").forward_fill().alias("carried"))
 ```
 
 method
@@ -694,6 +875,78 @@ If `True`, return the last non-null element.
 
 ```python
 tf.sort("id").group_by("g").agg(col("a").last().alias("latest"))
+```
+
+method
+
+`over`
+
+```python
+def over(
+    partition_by: IntoExpr | Iterable[IntoExpr] | None = None,
+    *more_exprs: IntoExpr = (),
+    order_by: IntoExpr | Iterable[IntoExpr] | None = None,
+    descending: bool = False,
+    nulls_last: bool = False,
+    mapping_strategy: WindowMappingStrategy = 'group_to_rows',
+) -> Expr
+```
+
+Compute this expression within groups of rows, keeping every row.
+
+It is a window function: the expression is evaluated once per group, like in `group_by(...).agg`, and each row gets the result of its own group, so the [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) keeps its rows. An aggregation gives every row of a group the same value; an expression with one value per row, such as `shift` or `cum_sum`, gives each row its own.
+
+**Parameters:**
+
+parameter
+
+`partition_by`IntoExpr | [Iterable](https://docs.python.org/3/library/typing.html#typing.Iterable)\[IntoExpr\] | None ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None | Iterable\[[int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None\] | None)
+
+Columns or expressions whose values define the groups. A string is read as a column name; `"*"` or a regular expression matches the user and meta columns, never the internal ones.
+
+parameter
+
+`*more_exprs`IntoExpr ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None)
+
+Additional columns to group by, as positional arguments.
+
+parameter
+
+`order_by`IntoExpr | [Iterable](https://docs.python.org/3/library/typing.html#typing.Iterable)\[IntoExpr\] | None ([int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None | Iterable\[[int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [Decimal](https://docs.tabsdata.com/api/module/tabsdatak-tableframe-datatypes#tabsdatak.tableframe.datatypes.Decimal) | [date](https://docs.python.org/3/library/datetime.html#datetime.date) | [time](https://docs.python.org/3/library/datetime.html#datetime.time) | [datetime](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [timedelta](https://docs.python.org/3/library/datetime.html#datetime.timedelta) | [str](https://docs.python.org/3/library/stdtypes.html#str) | [bool](https://docs.python.org/3/library/functions.html#bool) | [bytes](https://docs.python.org/3/library/stdtypes.html#bytes) | [list](https://docs.python.org/3/library/stdtypes.html#list)\[[Any](https://docs.python.org/3/library/typing.html#typing.Any)\] | [Expr](https://docs.tabsdata.com/api/category/tableframe/tableframe/expr) | [str](https://docs.python.org/3/library/stdtypes.html#str) | None\] | None)
+
+Columns that order the rows of each group before the expression is evaluated. Needed by the expressions that depend on the order of the rows.
+
+parameter
+
+`descending`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+With `order_by`, order in descending order.
+
+parameter
+
+`nulls_last`[bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+With `order_by`, place nulls last.
+
+parameter
+
+`mapping_strategy`WindowMappingStrategy (Literal\['group\_to\_rows', 'join', 'explode'\])
+
+How the results go back to the rows: `"group_to_rows"` (default) gives each row its value, `"join"` gives each row the list of its group's values, and `"explode"` returns the groups one after another, which reorders the rows.
+
+**Example:**
+
+```python
+tf.with_columns(col("v").sum().over("g").alias("group_total"))
+```
+
+With an order, each row can read the rows before it in its group:
+
+```python
+tf.with_columns(
+    col("v").shift(1).over("g", order_by="id").alias("previous"),
+    col("v").cum_sum().over("g", order_by="id").alias("running"),
+)
 ```
 
 method

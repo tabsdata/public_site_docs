@@ -6,4 +6,4 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-tableframe-schema
 
 |  |  |
 | --- | --- |
-| [`Schema`](https://docs.tabsdata.com/api/category/tableframe/schema) | Ordered mapping of column name to data type. |
+| [`Schema`](https://docs.tabsdata.com/api/category/tableframe/attributes/schema) | Ordered mapping of column name to data type. |

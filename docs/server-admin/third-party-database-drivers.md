@@ -4,7 +4,7 @@
 
 Source: https://docs.tabsdata.com/server-admin/third-party-database-drivers
 
-Some Tabsdata connectors depend on Python database drivers that Tabsdata cannot redistribute because of their licensing terms. These drivers are **not** included in the Tabsdata distribution, and are not installed by default.
+Two Tabsdata connectors can depend on a database driver that is **not** included in the Tabsdata distribution and is not installed by default: MySQL, for `mysql+mysqlconnector://` URIs only, and SQL Server.
 
 If you use one of the affected connectors, you must install its driver explicitly as part of the Tabsdata installation.
 
@@ -12,8 +12,7 @@ If you use one of the affected connectors, you must install its driver explicitl
 
 | Connector | Required package |
 | --- | --- |
-| PostgreSQL, PostgreSQL CDC | `psycopg2-binary` |
-| Oracle | `oracledb` |
+| MySQL, for `mysql+mysqlconnector://` URIs only | `mysql-connector-python` |
 | SQL Server | Microsoft ODBC Driver 18 for SQL Server, installed on the server (not a Python package) |
 
 ## Declaring the drivers
@@ -39,8 +38,7 @@ Step 1Create a requirements file with your additional drivers
 requirements-td.txt
 
 ```txt
-psycopg2-binary==2.9.12
-oracledb==3.2.0
+mysql-connector-python==26.10.0
 ```
 
 Step 2pass the file path into the `tdkserver venv update` command
@@ -82,8 +80,7 @@ Add the necessary database drivers as shown in [Declaring the drivers](#declarin
 requirements-td.txt
 
 ```txt
-psycopg2-binary==2.9.12
-oracledb==3.2.0
+mysql-connector-python==26.10.0
 ```
 
 Step 3Continue with the rest of the Tabsdata EKS setup instructions
@@ -96,4 +93,4 @@ The drivers are baked into the function runner environment during setup, so they
 
 **A connector fails with a missing-module error.** The driver for that connector is not installed in the environment running the function. Confirm that the package is listed in the requirements file, that `tdkserver venv update` ran against both `fn` and `ag` (or, for EKS, that the file is in the instance configs directory), and that the update has been re-run since the file changed.
 
-**The driver fails to build during installation.** Prefer the binary distributions named above (`psycopg2-binary` rather than `psycopg2`). If a build is still attempted, the installation environment is missing the compiler or client-library headers that the driver's source distribution needs.
+**The driver fails to build during installation.** The installation environment is missing the compiler or client-library headers that the driver's source distribution needs.
