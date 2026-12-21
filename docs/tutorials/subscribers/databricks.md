@@ -96,6 +96,10 @@ Input tables are written as `collection/table`, since a subscriber reads from co
 
 Without `trigger_by`, the subscriber runs whenever any of its input tables gets a new commit, so an export stays current without a schedule.
 
+note
+
+If Tabsdata runs on Kubernetes or in Snowflake, use an external volume and set `staging` on the connection. See [Staging](https://docs.tabsdata.com/guide/destinations/databricks#staging-2) on the Databricks page.
+
 ## Merge changes into the destination
 
 To apply inserts, updates, and deletes by key, see [Merging into SQL destinations](https://docs.tabsdata.com/guide/functions/sql-merge). The guide covers merge configuration, schema evolution, and retry watermarks.

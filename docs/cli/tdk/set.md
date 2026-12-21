@@ -40,7 +40,7 @@ tdk set \
 | `--hints` | true \| false | Optional | Show the hints the CLI adds to errors. Default: true. Global. |
 | `--prompt` | true \| false | Optional | Prompt for a value a command needs but was not given. Default: true; 'tdk set --prompt false' is the standing form of the root '--no-prompt' flag. Global. |
 | `--trigger-wait` | string | Optional | Make 'tdk fn trigger' wait for the plan it starts, as '--wait' does; '--no-wait' still returns at once. Default: true. Global. |
-| `--server` | string | Optional | URL of the Tabsdata Server 'tdk login' uses without '--server'. If omitted, the protocol defaults to 'http://' and the port to 2457. Global. |
+| `--server` | string | Optional | URL of the Tabsdata Server 'tdk login' uses without '--server'. A bare host means http:// on port 2457, and host:port http:// on that port; an http:// or https:// URL without a port means that scheme's (80 or 443). Global. |
 | `--proj, -P` | string | Optional | Project to pin as the default of project-scoped commands. Per profile: pinned in the profile the command runs under. |
 | `--coll, -c` | string | Optional | Collection to pin (requires a pinned project). Per profile. |
 | `--profile` | string | Optional | Profile commands run under when given no --profile, instead of the default profile. Global. A --proj or --coll of the same command is pinned in it. |

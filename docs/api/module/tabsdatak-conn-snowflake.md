@@ -7,9 +7,12 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-snowflake
 |  |  |
 | --- | --- |
 | [`AccountSpec`](#tabsdatak.conn.snowflake.AccountSpec) |  |
+| [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-snowflake) | Azure Blob staging area for `SnowflakeSrc` and `SnowflakeDest`. |
+| [`CloudLocation`](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-snowflake) | Abstract base for a Snowflake `staging` cloud location. |
 | [`CredentialsSpec`](#tabsdatak.conn.snowflake.CredentialsSpec) | The credential type for Snowflake connections: `UserPassword` (user + password / PAT). |
 | [`DestCfgKey`](#tabsdatak.conn.snowflake.DestCfgKey) |  |
 | [`DestCfgSpec`](#tabsdatak.conn.snowflake.DestCfgSpec) |  |
+| [`GCSLocation`](https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-snowflake) | GCS staging area for `SnowflakeSrc` and `SnowflakeDest`. |
 | [`IdentifierSpec`](#tabsdatak.conn.snowflake.IdentifierSpec) |  |
 | [`IfTableExistsSpec`](#tabsdatak.conn.snowflake.IfTableExistsSpec) |  |
 | [`MergeCfg`](https://docs.tabsdata.com/api/category/connectors/destination/mergecfg-snowflake) | How `if_table_exists="merge"` matches incoming rows onto a target table. |
@@ -17,13 +20,19 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-snowflake
 | [`MergeColumnSpec`](#tabsdatak.conn.snowflake.MergeColumnSpec) |  |
 | [`MergeColumnsSpec`](#tabsdatak.conn.snowflake.MergeColumnsSpec) |  |
 | [`NameSpec`](#tabsdatak.conn.snowflake.NameSpec) |  |
+| [`QueriesSpec`](#tabsdatak.conn.snowflake.QueriesSpec) |  |
+| [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-snowflake) | S3 staging area for `SnowflakeSrc` and `SnowflakeDest`. |
 | [`SchemaEvolutionEngineSpec`](#tabsdatak.conn.snowflake.SchemaEvolutionEngineSpec) | The only engine a user writes, and only to evolve a merge: append and replace evolve natively, through Snowflake's own `ENABLE_SCHEMA_EVOLUTION`, which `COPY INTO` honours, and a `MERGE` takes no such option, so the connector diffs the target against the batch and emits the `ALTER` statements itself. |
 | [`SchemaEvolutionSpec`](#tabsdatak.conn.snowflake.SchemaEvolutionSpec) |  |
 | [`SnowflakeColumnSpec`](#tabsdatak.conn.snowflake.SnowflakeColumnSpec) |  |
 | [`SnowflakeDest`](https://docs.tabsdata.com/api/category/connectors/destination/snowflakedest) | Snowflake destination for `@subscriber` -- one output slot per table. |
 | [`SnowflakeDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/snowflakedestconn) | Snowflake account connection. |
+| [`SnowflakeSrc`](https://docs.tabsdata.com/api/category/connectors/source/snowflakesrc) | Snowflake source for `@publisher` -- one output slot per query. |
+| [`SnowflakeSrcConn`](https://docs.tabsdata.com/api/category/connectors/source/snowflakesrcconn) | Snowflake account connection used by `SnowflakeSrc`. |
 | [`SnowflakeTableNameSpec`](#tabsdatak.conn.snowflake.SnowflakeTableNameSpec) |  |
 | [`SnowflakeTableNamesSpec`](#tabsdatak.conn.snowflake.SnowflakeTableNamesSpec) | A list of Snowflake table names (see `SnowflakeTableNameSpec`), each at most once: names that differ only in quoting, or in the case of an unquoted part (upper-cased, as Snowflake folds them), are the same table. |
+| [`SrcCfgKey`](#tabsdatak.conn.snowflake.SrcCfgKey) |  |
+| [`SrcCfgSpec`](#tabsdatak.conn.snowflake.SrcCfgSpec) |  |
 
 * * *
 
@@ -169,6 +178,16 @@ str | Secret
 
 * * *
 
+## QueriesSpec
+
+type\_alias
+
+```python
+QueriesSpec: list[str]
+```
+
+* * *
+
 ## SchemaEvolutionEngineSpec
 
 type\_alias
@@ -226,3 +245,29 @@ list[str]
 ```
 
 A list of Snowflake table names (see [`SnowflakeTableNameSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-snowflake#tabsdatak.conn.snowflake.SnowflakeTableNameSpec)), each at most once: names that differ only in quoting, or in the case of an unquoted part (upper-cased, as Snowflake folds them), are the same table.
+
+* * *
+
+## SrcCfgKey
+
+type\_alias
+
+```python
+SrcCfgKey: Literal['snowflake.logging_level', 'snowflake.max_file_size', 'tabsdata.src_metadata.drop']
+```
+
+* * *
+
+## SrcCfgSpec
+
+type\_alias
+
+```python
+SrcCfgSpec: Mapping[SrcCfgKey, Any]
+```
+
+**Resolved type:**
+
+```python
+Mapping[Literal['snowflake.logging_level', 'snowflake.max_file_size', 'tabsdata.src_metadata.drop'], Any]
+```

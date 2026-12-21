@@ -48,3 +48,13 @@ parameter
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
 Optional psycopg2 connection keywords (`sslmode`, `sslrootcert`, `connect_timeout`, `application_name`, ...) every connection the stream opens takes: the catalog and snapshot engines, the initial load and the replication connection alike.
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

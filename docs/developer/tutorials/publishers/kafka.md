@@ -171,4 +171,4 @@ tdk stream enable --coll events --name read_flight_events
 
 Registering with `--disabled` puts the publisher in the collection without starting consumption; start it later with `tdk stream enable` once you're ready. A disabled stream resumes from the consumer group's committed offsets.
 
-See [Kafka](https://docs.tabsdata.com/developer/guide/connectors/kafka) for every option of the source and the connection.
+See [Kafka](https://docs.tabsdata.com/developer/guide/sources/kafka) for every option of the source and the connection.

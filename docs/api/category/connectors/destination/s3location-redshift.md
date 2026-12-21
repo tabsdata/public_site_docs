@@ -1,6 +1,6 @@
 # S3Location
 
-> S3 staging area for `RedshiftDest`.
+> S3 staging area for `RedshiftSrc` and `RedshiftDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/s3location-redshift
 
@@ -16,11 +16,11 @@ class S3Location(
 
 Bases: `DescriptorBase`
 
-**Categories:** destination
+**Categories:** destination, source
 
-S3 staging area for [`RedshiftDest`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdest).
+S3 staging area for [`RedshiftSrc`](https://docs.tabsdata.com/api/category/connectors/source/redshiftsrc) and [`RedshiftDest`](https://docs.tabsdata.com/api/category/connectors/destination/redshiftdest).
 
-The plugin lands parquet files and a manifest listing them in this bucket, with the connection's own credentials, and Redshift loads the manifest with `COPY`.
+A destination lands parquet files and a manifest listing them in this bucket, with the connection's own credentials, and Redshift loads the manifest with `COPY`. For a source, Redshift exports each query's result here with `UNLOAD`, and the source reads the files with the connection's own credentials.
 
 ## Parameters
 
@@ -34,7 +34,7 @@ parameter
 
 `region`[AwsRegionSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.AwsRegionSpec) ([str](https://docs.python.org/3/library/stdtypes.html#str) | [Secret](https://docs.tabsdata.com/api/category/connectors/credentials/secret))
 
-The AWS region of the bucket, e.g. `us-east-1`. It must be the region of the Redshift warehouse too: Redshift loads parquet only from a bucket in its own region. A write checks both before it stages anything.
+The AWS region of the bucket, e.g. `us-east-1`. It must be the region of the Redshift warehouse too: Redshift loads and unloads parquet only through a bucket in its own region. A read or a write checks both before it stages anything.
 
 parameter
 

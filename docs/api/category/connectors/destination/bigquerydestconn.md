@@ -33,7 +33,7 @@ parameter
 
 `staging`[GCSLocation](https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-bigquery)
 
-A `GCSLocation` used as the parquet staging bucket for load jobs.
+A `GCSLocation` used as the parquet staging bucket for load jobs. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, and each write in a folder of its own under it, one `<n>.parquet` per table. A write empties the subscriber's folder before it stages, and deletes its own when it ends; nothing else under `base_path` is touched.
 
 parameter
 
@@ -63,7 +63,7 @@ parameter
 
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)).
+Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)): keyword arguments of `google.cloud.bigquery.Client`, named as they are, without a prefix (`location`, `client_options`, `default_job_creation_mode`, ...).
 
 ## Methods
 
@@ -77,4 +77,12 @@ def validate()
 
 Cross-field validation: `dataset` requires `project`.
 
-Called by the framework; raises `BigQueryValidateException`.
+Called by the framework; raises [`BigQueryValidateException`](https://docs.tabsdata.com/api/category/errors/error/bigqueryvalidateexception).
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

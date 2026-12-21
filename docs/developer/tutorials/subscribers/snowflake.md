@@ -69,8 +69,12 @@ spec:
     
 -   optional
     
+-   optional
+    
 
 Credentials are written as `secret:<value>`, a literal secret. The CLI strips the value out of the document before it reaches the server and stores it separately, so the file you keep on disk is the only place the plain value ever appears. Reads return the secret's name, never its value. See [Connections](https://docs.tabsdata.com/developer/guide/connections) for the full syntax.
+
+If Tabsdata runs on Kubernetes or in Snowflake, set `staging` too. See [Staging](https://docs.tabsdata.com/developer/guide/destinations/snowflake#staging) on the Snowflake page.
 
 Step 3Validate the filled-in template (optional)
 

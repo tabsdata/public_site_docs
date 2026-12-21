@@ -89,4 +89,4 @@ def validate()
 
 Cross-field validation: `if_table_exists`, `schema_evolution` and the engine form a combination this destination offers.
 
-Called by the framework; raises `SqlCommonValidateException`.
+Called by the framework; raises [`SqlCommonValidateException`](https://docs.tabsdata.com/api/category/errors/error/sqlcommonvalidateexception).

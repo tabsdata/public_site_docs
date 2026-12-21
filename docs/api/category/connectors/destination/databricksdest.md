@@ -126,4 +126,4 @@ def validate()
 
 Cross-field validation: `merge_cfg` and `if_table_exists="merge"` require each other, a list of configs must line up with `tables`, and `watermark_column` is not a replace's to name.
 
-Called by the framework; raises `DatabricksValidateException`.
+Called by the framework; raises [`DatabricksValidateException`](https://docs.tabsdata.com/api/category/errors/error/databricksvalidateexception).

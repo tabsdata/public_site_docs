@@ -8,7 +8,7 @@ function
 
 ```python
 def transformer(
-    input_tables: CollTableVersionsNamesSpec,
+    input_tables: TransformerInputTablesSpec,
     output_tables: TableNamesSpec,
     trigger_by: TransformerTriggerBySpec | None = None,
     on_tables: OnTablesActionSpec | None = None,
@@ -31,9 +31,9 @@ Several outputs are annotated as a fixed-length tuple, one element per output; `
 
 parameter
 
-`input_tables`[CollTableVersionsNamesSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.CollTableVersionsNamesSpec) ([list](https://docs.python.org/3/library/stdtypes.html#list)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\])
+`input_tables`[TransformerInputTablesSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TransformerInputTablesSpec) ([list](https://docs.python.org/3/library/stdtypes.html#list)\[[str](https://docs.python.org/3/library/stdtypes.html#str)\])
 
-Non-empty list of `[collection/]table[@versions]` references to read (`collection/` may be omitted for a same-collection table; `@versions` selects a version, a `v..v` range, a comma-separated list, or `NEW`). A range, a list or `NEW` hands over one [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) per version, so its parameter must be a [`TableFramesSpec`](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableFramesSpec). `NEW` is every version the function has not read yet, oldest first, and every version the table has on the function's first run; `NEW:<n>` is the oldest `<n>` of them, the rest waiting for the next run, and `<id>..NEW` or `INITIAL~<k>..NEW` leaves out the versions older than `<id>` or the table's first `<k>` (either takes `:<n>` too). Each version is delivered to one run: a recovered run keeps its versions, and a cancelled run's versions go to the next run. `HEAD` is resolved when the execution plan starts; see `trigger_by` for the inputs read in the version the same plan writes.
+List of `[collection/]table[@versions]` references to read; with an empty one the function takes no table parameter and generates its outputs, running on a [`CronTrigger`](https://docs.tabsdata.com/api/category/functions/trigger/crontrigger), on the tables of a [`TablesTrigger`](https://docs.tabsdata.com/api/category/functions/trigger/tablestrigger) or manually (`collection/` may be omitted for a same-collection table; `@versions` selects a version, a `v..v` range, a comma-separated list, or `NEW`). A range, a list or `NEW` hands over one [`TableFrame`](https://docs.tabsdata.com/api/category/tableframe/tableframe/tableframe) per version, so its parameter must be a [`TableFramesSpec`](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.TableFramesSpec). `NEW` is every version the function has not read yet, oldest first, and every version the table has on the function's first run; `NEW:<n>` is the oldest `<n>` of them, the rest waiting for the next run, and `<id>..NEW` or `INITIAL~<k>..NEW` leaves out the versions older than `<id>` or the table's first `<k>` (either takes `:<n>` too). Each version is delivered to one run: a recovered run keeps its versions, and a cancelled run's versions go to the next run. `HEAD` is resolved when the execution plan starts; see `trigger_by` for the inputs read in the version the same plan writes.
 
 parameter
 

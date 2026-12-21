@@ -100,3 +100,13 @@ parameter
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
 Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)). A key prefixed `obstore.` is forwarded, without the prefix, to the object store client that writes the data files (e.g. `"obstore.endpoint"`). A key prefixed `pyiceberg.` is forwarded, without the prefix, to the Iceberg catalog as one of its properties: `glue.*` and `client.*` properties reach the Glue client (e.g. `"pyiceberg.glue.endpoint"`, `"pyiceberg.glue.max-retries"`), and `s3.*` properties reach the client that writes the Iceberg metadata files (e.g. `"pyiceberg.s3.endpoint"`).
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

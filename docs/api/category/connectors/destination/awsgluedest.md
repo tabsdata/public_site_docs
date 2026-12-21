@@ -129,4 +129,4 @@ def validate()
 
 Cross-field validation: the disposition and policy form a combination the destination offers.
 
-Called by the framework; raises `SqlCommonValidateException`.
+Called by the framework; raises [`SqlCommonValidateException`](https://docs.tabsdata.com/api/category/errors/error/sqlcommonvalidateexception).

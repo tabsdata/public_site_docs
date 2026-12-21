@@ -125,4 +125,4 @@ Set a dead letter topic on the source with `dlq_topic`, and messages that cannot
 
 [Trigger off CDC in an SQL Database](https://docs.tabsdata.com/tutorials/trigger-setup/cdc) covers the other three stream sources, which use the same batch parameters against a database log.
 
-See [Stream Triggers](https://docs.tabsdata.com/guide/triggers/stream) for how a batch becomes a run, and [Kafka](https://docs.tabsdata.com/guide/connectors/kafka) for every option of the source and the connection.
+See [Stream Triggers](https://docs.tabsdata.com/guide/triggers/stream) for how a batch becomes a run, and [Kafka](https://docs.tabsdata.com/guide/sources/kafka) for every option of the source and the connection.

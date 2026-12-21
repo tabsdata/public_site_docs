@@ -6,7 +6,7 @@ Source: https://docs.tabsdata.com/cli/tdk/connection/get
 
 Display the catalog of a collection's connection: check and metadata
 
-status, schema fingerprint and the compatible local connectors
+status, schema fingerprint, the compatible local connectors and the endpoints it reaches, with whether each may be reached
 
 ```bash
 tdk connection get \
@@ -25,7 +25,7 @@ tdk connection get \
 | Flag | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--proj, -P` | string | Optional | Project to target; overrides the pinned project. Prompted for when a command needs one and neither is set. |
-| `--name, -n` | string | Optional | Name of the source/destination collection whose connection to use. Default: the pinned collection. Defaults to `<function pinned.<locals>.default at 0x10b7147c0>`. |
+| `--name, -n` | string | Optional | Name of the source/destination collection whose connection to use. Default: the pinned collection. Defaults to `<function pinned.<locals>.default at 0x1090bc220>`. |
 | `--definition` | flag | Optional | Add the connection document, dehydrated (no secret values or names). Needs a user session with manage\_project. |
 | `--wait` | flag | Optional | Wait until a pending schema read reaches a final status. Exits 7 when '--timeout' runs out and 8 when the read did not succeed. |
 | `--timeout` | string | Optional | Stop waiting after S seconds, at most 300. Default: 60. |

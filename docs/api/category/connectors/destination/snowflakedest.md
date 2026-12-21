@@ -122,4 +122,4 @@ def validate()
 
 Cross-field validation: `merge_cfg` and `if_table_exists="merge"` require each other, a list of configs must line up with `tables`, `watermark_column` is not a replace's to name, and the disposition, policy and engine form a combination the destination offers.
 
-Called by the framework; raises `SnowflakeValidateException`.
+Called by the framework; raises [`SnowflakeValidateException`](https://docs.tabsdata.com/api/category/errors/error/snowflakevalidateexception).

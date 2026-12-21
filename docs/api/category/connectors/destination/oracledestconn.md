@@ -42,3 +42,13 @@ parameter
 parameter
 
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

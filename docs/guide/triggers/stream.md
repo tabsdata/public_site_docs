@@ -59,7 +59,7 @@ The buffer settings in a source's `src_cfg`, such as `tabsdata.kafka.buffer.max_
 
 All four are registered as stream sources, which `tdk connection types` shows in the **Mode** column as `Stream Source`. Like ordinary sources they belong to a `sources` Collection, and the address and credentials live on that Collection's Connection rather than on the source object.
 
-The CDC sources track a list of qualified Table names and resume from a stored position. Postgres additionally requires a logical replication slot, since the WAL it reads is retained on the server until the consumer confirms it. See [Postgres CDC](https://docs.tabsdata.com/guide/connectors/postgres-cdc), [MySQL CDC](https://docs.tabsdata.com/guide/connectors/mysql-cdc), [Db2 CDC](https://docs.tabsdata.com/guide/connectors/db2-cdc), and [Kafka](https://docs.tabsdata.com/guide/connectors/kafka).
+The CDC sources track a list of qualified Table names and resume from a stored position. Postgres additionally requires a logical replication slot, since the WAL it reads is retained on the server until the consumer confirms it. See [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc), [MySQL CDC](https://docs.tabsdata.com/guide/sources/mysql-cdc), [Db2 CDC](https://docs.tabsdata.com/guide/sources/db2-cdc), and [Kafka](https://docs.tabsdata.com/guide/sources/kafka).
 
 ## Constraints on the Function
 

@@ -70,4 +70,4 @@ def validate()
 
 Field validation, delegated to the shared config: `on` names at least one key and `op_column` does not collide with one of them.
 
-Called by the framework; raises `SqlCommonValidateException`.
+Called by the framework; raises [`SqlCommonValidateException`](https://docs.tabsdata.com/api/category/errors/error/sqlcommonvalidateexception).

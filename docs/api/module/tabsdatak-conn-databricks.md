@@ -6,6 +6,8 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-databricks
 
 |  |  |
 | --- | --- |
+| [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-databricks) | Azure staging area for `DatabricksSrc` and `DatabricksDest`. |
+| [`CloudLocation`](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-databricks) | Abstract base for a Databricks `staging` cloud location. |
 | [`CredentialsSpec`](#tabsdatak.conn.databricks.CredentialsSpec) | The credential type for Databricks connections: a bare `Secret` holding the personal access token (PAT). |
 | [`DatabricksColumnSpec`](#tabsdatak.conn.databricks.DatabricksColumnSpec) |  |
 | [`DatabricksDest`](https://docs.tabsdata.com/api/category/connectors/destination/databricksdest) | Databricks destination for `@subscriber` -- one output slot per table. |
@@ -17,6 +19,7 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-databricks
 | [`DatabricksTokenSpec`](#tabsdatak.conn.databricks.DatabricksTokenSpec) |  |
 | [`DestCfgKey`](#tabsdatak.conn.databricks.DestCfgKey) |  |
 | [`DestCfgSpec`](#tabsdatak.conn.databricks.DestCfgSpec) |  |
+| [`GCSLocation`](https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-databricks) | GCS staging area for `DatabricksSrc` and `DatabricksDest`. |
 | [`HostUrlSpec`](#tabsdatak.conn.databricks.HostUrlSpec) |  |
 | [`IdentifierSpec`](#tabsdatak.conn.databricks.IdentifierSpec) |  |
 | [`IfTableExistsSpec`](#tabsdatak.conn.databricks.IfTableExistsSpec) |  |
@@ -25,6 +28,7 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-databricks
 | [`MergeColumnSpec`](#tabsdatak.conn.databricks.MergeColumnSpec) |  |
 | [`MergeColumnsSpec`](#tabsdatak.conn.databricks.MergeColumnsSpec) |  |
 | [`QueriesSpec`](#tabsdatak.conn.databricks.QueriesSpec) |  |
+| [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-databricks) | S3 staging area for `DatabricksSrc` and `DatabricksDest`. |
 | [`SchemaEvolutionSpec`](#tabsdatak.conn.databricks.SchemaEvolutionSpec) |  |
 | [`SrcCfgKey`](#tabsdatak.conn.databricks.SrcCfgKey) |  |
 | [`SrcCfgSpec`](#tabsdatak.conn.databricks.SrcCfgSpec) |  |

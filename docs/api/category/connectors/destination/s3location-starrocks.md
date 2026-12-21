@@ -1,6 +1,6 @@
 # S3Location
 
-> S3 staging area for `StarRocksDest`.
+> S3 staging area for `StarRocksSrc` and `StarRocksDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/s3location-starrocks
 
@@ -18,11 +18,11 @@ class S3Location(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-starrocks)
 
-**Categories:** destination
+**Categories:** destination, source
 
-S3 staging area for [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
+S3 staging area for [`StarRocksSrc`](https://docs.tabsdata.com/api/category/connectors/source/starrockssrc) and [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
 
-The plugin uploads parquet here, then ingests it via a StarRocks `FILES()` reference.
+The destination uploads parquet here, then ingests it via a StarRocks `FILES()` reference. The source has StarRocks write each query's result here through `INSERT INTO FILES()`, then reads it.
 
 ## Parameters
 

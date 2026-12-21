@@ -8,6 +8,8 @@ Source: https://docs.tabsdata.com/cli/tdk/collection/
 | --- | --- |
 | [`create`](https://docs.tabsdata.com/cli/tdk/collection/create) | Create a new collection |
 | [`delete`](https://docs.tabsdata.com/cli/tdk/collection/delete) | Delete a collection by name |
+| [`disable`](https://docs.tabsdata.com/cli/tdk/collection/disable) | Disables a collection |
+| [`enable`](https://docs.tabsdata.com/cli/tdk/collection/enable) | Enables a collection |
 | [`get`](https://docs.tabsdata.com/cli/tdk/collection/get) | Display a collection by name |
 | [`list`](https://docs.tabsdata.com/cli/tdk/collection/list) | List all collections |
 | [`tag-delete`](https://docs.tabsdata.com/cli/tdk/collection/tag-delete) | Remove a user tag |

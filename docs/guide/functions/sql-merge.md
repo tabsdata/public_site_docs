@@ -8,7 +8,7 @@ When Subscribing data, you may need to dynamically update, delete, and insert re
 
 Tabsdata supports **sql merge** writes. Users can specify key columns to match records and an operation column that tells Tabsdata whether to insert, update, or delete each row. The Subscriber returns the changes, and the connector applies them to the destination table.
 
-Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake), [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery), [Databricks](https://docs.tabsdata.com/guide/connectors/databricks), and [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift) connectors. The Redshift page covers its own merge modes and schema evolution.
+Merge writes are supported by the [Snowflake](https://docs.tabsdata.com/guide/destinations/snowflake), [BigQuery](https://docs.tabsdata.com/guide/destinations/bigquery), [Databricks](https://docs.tabsdata.com/guide/destinations/databricks), and [Amazon Redshift](https://docs.tabsdata.com/guide/destinations/redshift) connectors. The Redshift page covers its own merge modes and schema evolution.
 
 ## Merge configuration
 
@@ -162,12 +162,12 @@ The connectors differ in how they stage data, change schemas, and match column n
 
 | Behavior | Snowflake | BigQuery | Databricks |
 | --- | --- | --- | --- |
-| Staging | Snowflake stage, then a `TEMPORARY` table | GCS, then a staging table `<target>_<8 hex characters>` beside the target | Unity Catalog volume, then a staging table `<target>_<8 hex characters>` beside the target |
+| Staging | Snowflake stage, internal or over the `staging` location, then a `TEMPORARY` table | GCS, then a staging table `<target>_<8 hex characters>` beside the target | Unity Catalog volume. The `MERGE` reads the staged files directly. |
 | Schema changes under `update` | Connector applies `ALTER TABLE` using Iceberg schema comparison | Connector applies `ALTER TABLE` using Iceberg schema comparison | Delta merge schema evolution |
 | Engine for merge | `iceberg`, required under `update` | `iceberg`, required under `update` | No engine setting |
 | Column names | Unquoted names resolve as uppercase; double quotes preserve case | Case-insensitive; backticks quote names | Case-insensitive; backticks quote names |
 
-The BigQuery and Databricks staging tables are real tables, so the Connection needs permission to create and drop them, and a run that is killed can leave one behind.
+The BigQuery staging table is a real table. The Connection needs permission to create and drop it. A run that is killed can leave one behind.
 
 For example, Snowflake resolves an unquoted `order_id` as uppercase, so `on=["order_id"]` matches a stored `ORDER_ID` column. BigQuery and Databricks match column names without considering case, including when those names are quoted.
 

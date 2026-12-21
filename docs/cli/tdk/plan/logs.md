@@ -14,6 +14,7 @@ tdk plan logs \
   --all \
   --max-result 20 \
   --tail tail-example \
+  --head head-example \
   --failed-only \
   --file pln-3f9a2b.log \
   --format table \
@@ -25,7 +26,8 @@ tdk plan logs \
 | `--plan` | string | Required | ID of the plan whose logs to show. |
 | `--all` | flag | Optional | Show the logs of every worker, newest first, instead of picking one. |
 | `--max-result` | string | Optional | With '--all', the most workers to show. Use 0 for no limit. Defaults to `20`. |
-| `--tail` | string | Optional | Show only the last N lines of each log. |
+| `--tail` | string | Optional | Show only the last N lines of each log; not together with '--head'. |
+| `--head` | string | Optional | Show only the first N lines of each log. Without it or '--tail', each log shows whole. |
 | `--failed-only` | flag | Optional | Only the workers whose health is warning or error. |
 | `--file` | string | Optional | Path of the file where the logs will be saved, or '-' to write them to stdout. Any folders provided before the file must already exist. |
 | `-o, --format` | table \| json \| yaml | Optional | Output format. 'json' and 'yaml' give a listing as an array and table data as one object per row. |

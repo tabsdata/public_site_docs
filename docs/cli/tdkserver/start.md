@@ -20,7 +20,7 @@ tdkserver start \
 | Flag | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--instance` | string | Optional | Name of the instance to start. Defaults to 'tabsdata'. |
-| `--loglevel` | trace \| debug \| info \| warn \| error | Optional | Log level for the kminus orchestrator and pod runner. When given, it is applied and saved as the instance's new log level; otherwise the saved value is used. Only valid with the 'kminus' provider.      Example:     tdkserver start --loglevel info |
+| `--loglevel` | trace \| debug \| info \| warn \| error | Optional | Log level for the kminus orchestrator and pod runner. Defaults to 'debug'. When given, it is saved as the new value of the instance; otherwise the saved value is used. Applies to: kminus. |
 | `--details` | true \| false | Optional | Show the summary of resolved values before starting the instance. Defaults to 'true'. Pass '--details false' to skip the summary. |
 | `-y, --yes` | true \| false | Optional | Skip the interactive confirmation prompt and proceed immediately. |
 | `--accept-terms` | string | Optional | Accept or decline the license terms without interactive prompt \[y/yes/n/no\]. |

@@ -12,7 +12,7 @@ class CloudLocation
 
 Bases: `DescriptorBase`, [ABC](https://docs.python.org/3/library/abc.html#abc.ABC)
 
-**Categories:** destination
+**Categories:** destination, source
 
 Abstract base for a BigQuery `staging` location.
 

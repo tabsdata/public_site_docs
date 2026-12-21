@@ -8,9 +8,12 @@ Source: https://docs.tabsdata.com/cli/tdk/project/
 | --- | --- |
 | [`create`](https://docs.tabsdata.com/cli/tdk/project/create) | Create a new project |
 | [`delete`](https://docs.tabsdata.com/cli/tdk/project/delete) | Delete a project by name. |
+| [`disable`](https://docs.tabsdata.com/cli/tdk/project/disable) | Disables a project |
+| [`enable`](https://docs.tabsdata.com/cli/tdk/project/enable) | Enables a project |
 | [`get`](https://docs.tabsdata.com/cli/tdk/project/get) | Display a project by name |
 | [`graph`](https://docs.tabsdata.com/cli/tdk/project/graph) | Show the project's functions and tables and the edges between them |
 | [`list`](https://docs.tabsdata.com/cli/tdk/project/list) | List all projects |
+| [`rewind`](https://docs.tabsdata.com/cli/tdk/project/rewind) | Rewind a project in dev mode to before a plan, discarding it and every later plan |
 | [`secrets`](https://docs.tabsdata.com/cli/tdk/project/secrets) | List the secrets of a project, with their keys (never their values) |
 | [`tag-delete`](https://docs.tabsdata.com/cli/tdk/project/tag-delete) | Remove a user tag |
 | [`tag-keys`](https://docs.tabsdata.com/cli/tdk/project/tag-keys) | List the tag keys open on the project's entities |

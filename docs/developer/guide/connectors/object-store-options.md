@@ -4,7 +4,7 @@
 
 Source: https://docs.tabsdata.com/developer/guide/connectors/object-store-options
 
-Several connectors read or write cloud object storage through an object store client. Keys that start with `obstore.` configure that client. Set them where the connector takes its other settings: `conn_cfg` on the connection for the file connectors, and `cfg` on the `staging` location for ClickHouse, StarRocks and Druid.
+Several connectors read or write cloud object storage through an object store client. Keys that start with `obstore.` configure that client. Set them where the connector takes its other settings: `conn_cfg` on the connection for the file connectors, and `cfg` on the `staging` location for ClickHouse, StarRocks, Druid, Snowflake and Databricks.
 
 ## Where the keys apply
 
@@ -15,6 +15,8 @@ Several connectors read or write cloud object storage through an object store cl
 | ClickHouse | `cfg` on the `staging` location | The staging upload, the address ClickHouse reads the files from, and the cleanup |
 | StarRocks | `cfg` on the `staging` location | The staging upload. StarRocks reads the files through its own path, which the keys do not change |
 | Druid | `cfg` on the `staging` location | The staging upload. The ingestion input source does not use them |
+| Snowflake | `cfg` on the `staging` location | The staging files Tabsdata writes, reads and deletes. Snowflake reads them through its own path, which the keys do not change. Endpoint keys are refused |
+| Databricks | `cfg` on the `staging` location | The staging files Tabsdata writes, reads and deletes. Databricks reads them through the volume, which the keys do not change. Endpoint keys are refused |
 
 On the file connectors, a key in `conn_cfg` overrides the matching credential in the connection. The explorer ignores these keys.
 

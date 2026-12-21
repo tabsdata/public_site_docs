@@ -4,7 +4,7 @@
 
 Source: https://docs.tabsdata.com/tutorials/
 
-Choose a task to find setup instructions and examples. If you're new to Tabsdata, start with [Run Your First Data Integration](https://docs.tabsdata.com/guide/run-your-first-data-integration).
+Choose a task to find setup instructions and examples. If you're new to Tabsdata, start with [Run Your First Data Flow](https://docs.tabsdata.com/guide/run-your-first-data-flow).
 
 ## Publish data from
 

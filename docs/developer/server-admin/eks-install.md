@@ -2,18 +2,13 @@
 
 Source: https://docs.tabsdata.com/developer/server-admin/eks-install
 
-[AWS Services Setup for Tabsdata on EKS](#aws-services-setup-for-tabsdata-on-eks) is included below.
-
-## Before You Begin
-
-See the AWS Services Setup for Tabsdata on EKS documentation for prerequisite configuration.
-
 ## Overview
 
 Tabsdata runs on Kubernetes as deployments containing an API server, AI agent, and supporting services within a single namespace. User functions execute as individual Kubernetes jobs that start, run, and exit. Table data resides in AWS S3 while metadata lives in AWS RDS for PostgreSQL. This installation is performed by the Tabsdata administrator.
 
 ## Requirements
 
+-   The AWS services configured in [AWS Services Setup for Tabsdata on EKS](#aws-services-setup-for-tabsdata-on-eks)
 -   A Windows (x86), macOS (ARM64), or Linux (x86) client machine
 -   Python 3.12.13 installed
 -   The AWS CLI (`aws`) and `kubectl`
@@ -64,16 +59,24 @@ The context is named after the cluster's ARN, `arn:aws:eks:<EKS_REGION>:<AWS_ACC
 
 From a machine with EKS cluster access, create a Python virtual environment and install:
 
+**Using pip:**
+
+```text
+pip install tabsdata
+```
+
 **Using uv:**
 
 ```text
 uv pip install tabsdata
 ```
 
-**Using pip:**
+Yanked dependencies
 
-```text
-pip install tabsdata
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
 ```
 
 **Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
@@ -312,11 +315,11 @@ rm -rf ~/.tabsdata/instances/<TABSDATA_INSTANCE>/init
 
 ## Expose Tabsdata Outside Cluster
 
-The instance runs but is only accessible via port forwarding. See AWS Services Setup documentation for HTTPS exposure instructions.
+The instance runs but is only accessible via port forwarding. See [Configure access from outside the cluster](#configure-access-from-outside-the-cluster-over-https) for HTTPS exposure instructions.
 
 ## Next Steps
 
-Run your first data integration per "Run Your First Data Integration" documentation.
+Run your first data flow per "Run Your First Data Flow" documentation.
 
 ## Appendix: Sizing Service and Function Pods
 

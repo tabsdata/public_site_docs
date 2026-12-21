@@ -46,4 +46,4 @@ def validate()
 
 Validate `outputs` is a positive integer.
 
-Called by the framework; raises `DevValidateException`.
+Called by the framework; raises [`DevValidateException`](https://docs.tabsdata.com/api/category/errors/error/devvalidateexception).

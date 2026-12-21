@@ -33,8 +33,8 @@ tdk trx list \
 | Flag | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--proj, -P` | string | Optional | Name of the project to filter transactions by. |
-| `--status` | string (repeatable) | Optional | Filter transactions by status: 'Committed/C, Stalled/L, Running/R, Scheduled/S, Unexpected/U, Canceled/X, Yanked/Y' (case-insensitive). Not together with '--health'. |
-| `--health` | string | Optional | Filter transactions by health, the 'health' of each listed row: error: Stalled, Unexpected; warning: Yanked; running: Running, Scheduled; ok: Committed, Canceled. Not together with '--status'. |
+| `--status` | string (repeatable) | Optional | Filter transactions by status: 'Committed/C, Stalled/L, Running/R, Scheduled/S, Unexpected/U, Canceled/X, Yanked/Y, Rewound/W' (case-insensitive). Not together with '--health'. |
+| `--health` | string | Optional | Filter transactions by health, the 'health' of each listed row: error: Stalled, Unexpected; warning: Yanked; running: Running, Scheduled; ok: Committed, Rewound, Canceled. Not together with '--status'. |
 | `--coll, -c` | string | Optional | Name of the collection to filter transactions by. |
 | `--plan` | string | Optional | ID of the plan to filter transactions by. |
 | `--plan-name` | string | Optional | A plan name wildcard to match. For example, 'my\_plan\*' will match all plans with names starting with 'my\_plan'. |

@@ -84,7 +84,7 @@ def sales_with_stock(sales: TableFrameSpec, inventory: TableFrameSpec) -> TableF
     return sales.join(inventory, on="product_id")
 ```
 
-If both `sales` and `inventory` tables are updated in the same execution plan, the Transformer only receives the update from the `sales` table. Unless `inventory` is upstream of a specified trigger Table, the Transformer reads the version that existed before the execution plan started. This modified behavior will not cause the function to fail, which may lead to silently passing stale data through the workflow.
+If both `sales` and `inventory` tables are updated in the same execution plan, the Transformer only receives the update from the `sales` table. Unless the Function that writes `inventory` runs before this Function through its triggers, the Transformer reads the version that existed before the execution plan started. This modified behavior will not cause the function to fail, which may lead to silently passing stale data through the workflow.
 
 If both `sales` and `inventory` were set to trigger this Function, then this Function would receive the newest version of both `sales` and `inventory`.
 
@@ -97,6 +97,10 @@ The behavior also applies to Table version references:
 
 -   **`@HEAD`:** Resolves to the latest version available to the Function within the execution plan.
 -   **`@HEAD^`, `@HEAD~N`, and version ranges:** Resolve relative to that same version.
+-   **`@INITIAL`, `@INITIAL~N`:** Count only the versions from before the execution plan. They resolve to `None` when the plan writes the Table's first version.
+-   **`@NEW`:** Resolves to the versions after the newest one the Function's previous run received, up to the execution plan. The version the plan writes goes to the Function's next run.
+
+See [Version Resolution](https://docs.tabsdata.com/guide/execution/version-resolution) for examples of each case.
 
 To ensure the Function reads updated versions of all its input Tables, include each input in `trigger_by`, or simply omit `trigger_by` since all input Tables are used as triggers by default.
 

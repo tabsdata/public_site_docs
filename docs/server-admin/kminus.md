@@ -1,20 +1,130 @@
-# Deploy Tabsdata on k-minus
+# Install Tabsdata on Your Laptop
 
-> Quickstart a local Tabsdata Server or manage its k-minus lifecycle step by step.
+> Install Tabsdata and run a local Tabsdata Server on your laptop with k-minus.
 
 Source: https://docs.tabsdata.com/server-admin/kminus
 
-k-minus is Tabsdata's default deployment provider. It runs Kubernetes-style pods as native processes in a Python environment instead of Docker containers.
+Deploy a Tabsdata Server on your Machine in under 5 minutes.
 
-Use Quickstart to deploy with the default configuration. Use the individual lifecycle commands when you want to edit the configuration before creating and starting the Server.
+Tabsdata is published as a python package, installable with `pip`
 
-Before you begin
+Requirements
 
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
+-   Machine with a supported OS
+    -   Linux (x86)
+    -   macOS (Apple Silicon/ARM64)
+    -   Windows (x86)
+-   **Python 3.12.13**
+-   An LLM API key from **Anthropic** or **OpenAI (Required for AI features)**
 
-## Quickstart a Server
+### Create a Python virtual environment
 
-`tdkserver quickstart` bundles [initializing](#initialize-a-server), [creating](#create-a-server), and [starting](#start-a-server) a Tabsdata server into a single command, using a default configuration for compute and storage.
+Using a virtual environment provides a layer of isolation and prevents interference from other python environments on your machine.
+
+-   macOS / Linux
+-   Windows (PowerShell)
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```bash
+conda create -n tabsdata python=3.12 -y
+conda activate tabsdata
+```
+
+```bash
+uv venv --python 3.12.13 .venv
+source .venv/bin/activate
+```
+
+```bash
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv
+source .venv/bin/activate
+```
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```powershell
+conda create -n tabsdata python=3.12 -y
+conda activate tabsdata
+```
+
+```powershell
+uv venv --python 3.12.13 .venv
+.venv\Scripts\activate
+```
+
+```powershell
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### Install Tabsdata
+
+-   pip
+-   uv
+
+```bash
+pip install tabsdata
+```
+
+```bash
+uv pip install tabsdata
+```
+
+Yanked dependencies
+
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
+```
+
+### Set LLM key as environment variable in terminal
+
+-   macOS / Linux
+-   Windows (PowerShell)
+
+-   Anthropic
+-   OpenAI
+
+```bash
+export ANTHROPIC_KEY="sk-ant-..."
+```
+
+```bash
+export OPENAI_KEY="sk-..."
+```
+
+-   Anthropic
+-   OpenAI
+
+```powershell
+$env:ANTHROPIC_KEY = "sk-ant-..."
+```
+
+```powershell
+$env:OPENAI_KEY = "sk-..."
+```
 
 ### Start the Tabsdata server
 
@@ -24,28 +134,20 @@ Before you begin
 -   OpenAI
 
 ```bash
-export ANTHROPIC_KEY=<key>
 tdkserver quickstart --config anthropic-key=env:ANTHROPIC_KEY
 ```
 
 ```bash
-export OPENAI_KEY=<key>
 tdkserver quickstart --config openai-key=env:OPENAI_KEY
 ```
 
-note
+Some Notes on Tabsdata Server Providers
 
-If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
+Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provider that runs pods as native processes in your Python environment instead of Docker containers, so it needs no root or administrator access. See [Initialize a Server](#initialize-a-server) for the full lifecycle. Tabsdata can also be installed on AWS EKS, Azure AKS, Google GKE or Snowflake.
 
-```bash
-tdkserver quickstart --requirements <REQS_FILE>
-```
+Installing Third-party Database Drivers
 
-To add it to an instance that already exists, use `tdkserver venv update`. Its `--name` takes a comma-separated list of virtual environments. Leave it out to update all of them:
-
-```bash
-tdkserver venv update --instance <TABSDATA_INSTANCE> --name fn,ag --requirements <REQS_FILE>
-```
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, or the SQL Server connector, they need a database driver that Tabsdata cannot redistribute. Please review [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers) for more information.
 
 ### Check Tabsdata server status
 
@@ -62,7 +164,7 @@ Instances
 ┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
 │ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
 ├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.0.2   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
+│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.5.0   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
 └──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
 ```
 
@@ -122,6 +224,100 @@ tdk login --server localhost --user admin --password tabsdata
 ```
 
 Or access the UI at [http://localhost:2457/login](http://localhost:2457/login)
+
+Next: [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent). Install the Tabsdata skill for your coding agent, then run your first pipeline.
+
+## Upgrade Tabsdata
+
+To upgrade Tabsdata, follow the steps below:
+
+### Create a new virtual environment
+
+-   macOS / Linux
+-   Windows (PowerShell)
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```bash
+conda create -n tabsdata-new python=3.12 -y
+conda activate tabsdata-new
+```
+
+```bash
+uv venv --python 3.12.13 .venv-new
+source .venv-new/bin/activate
+```
+
+```bash
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv-new
+source .venv-new/bin/activate
+```
+
+```bash
+python3 -m venv .venv-new
+source .venv-new/bin/activate
+```
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```powershell
+conda create -n tabsdata-new python=3.12 -y
+conda activate tabsdata-new
+```
+
+```powershell
+uv venv --python 3.12.13 .venv-new
+.venv-new\Scripts\activate
+```
+
+```powershell
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv-new
+.venv-new\Scripts\activate
+```
+
+```powershell
+python -m venv .venv-new
+.venv-new\Scripts\activate
+```
+
+### Install the new version of Tabsdata
+
+-   pip
+-   uv
+
+```bash
+pip install tabsdata
+```
+
+```bash
+uv pip install tabsdata
+```
+
+Yanked dependencies
+
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
+```
+
+### Upgrade your Tabsdata Server
+
+From the new virtual environment, run:
+
+```bash
+tdkserver upgrade --apply true
+```
 
 ## Initialize a Server
 

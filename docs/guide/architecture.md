@@ -112,7 +112,7 @@ Functions and tables declare how data should be moved. Tabsdata's reads these an
 
 ### Execution Plans
 
-Traditionally, as more steps are added to a data integration workflow, the more complex it is to orchestrate it.
+Traditionally, as more steps are added to a data flow, the more complex it is to orchestrate it.
 
 Tabsdata does not have this issue. Function are declarative and declare their own dependencies. Any functions that write to tables used by other functions are upstream dependent to them. Any functions that use tables produced by other functions are downstream dependent to them.
 

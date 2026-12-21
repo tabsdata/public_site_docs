@@ -1,42 +1,116 @@
-# Deploy Tabsdata on k-minus
+# Install Tabsdata on Your Laptop
 
-> Quickstart a local Tabsdata Server or manage its k-minus lifecycle step by step.
+> Install Tabsdata and run a local Tabsdata Server on your laptop with k-minus.
 
 Source: https://docs.tabsdata.com/developer/server-admin/kminus
 
-k-minus is Tabsdata's default deployment provider. It runs Kubernetes-style pods as native processes in a Python environment instead of Docker containers.
+This is a lightweight local setup that requires **no admin or root privileges**.
 
-Use Quickstart to deploy with the default configuration. Use the individual lifecycle commands when you want to edit the configuration before creating and starting the Server.
+Requirements
 
-Before you begin
+-   Machine with a supported OS
+    -   Linux (x86)
+    -   macOS (Apple Silicon/ARM64)
+    -   Windows (x86)
+-   **Python 3.12.13**
 
-[Install Tabsdata](https://docs.tabsdata.com/developer/server-admin/install)
+### Create a Python Virtual Environment
 
-## Quickstart a Server
+Using a Virtual Environment provides a layer of isolation and prevents interference from other python environments on your machine.
 
-`tdkserver quickstart` bundles [initializing](#initialize-a-server), [creating](#create-a-server), and [starting](#start-a-server) a Tabsdata server into a single command, using a default configuration for compute and storage.
+-   macOS / Linux
+-   Windows (PowerShell)
 
-### Start a Tabsdata server
-
-`tdkserver quickstart` runs in the foreground and keeps running. That's normal. Leave it open and use a **new terminal** for the following steps.
+-   conda
+-   uv
+-   pyenv
+-   venv
 
 ```bash
-tdkserver quickstart --instance myinstance
+conda create -n tabsdata python=3.12 -y
+conda activate tabsdata
 ```
+
+```bash
+uv venv --python 3.12.13 .venv
+source .venv/bin/activate
+```
+
+```bash
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv
+source .venv/bin/activate
+```
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```powershell
+conda create -n tabsdata python=3.12 -y
+conda activate tabsdata
+```
+
+```powershell
+uv venv --python 3.12.13 .venv
+.venv\Scripts\activate
+```
+
+```powershell
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### Install Tabsdata
+
+-   pip
+-   uv
+
+```bash
+pip install tabsdata
+```
+
+```bash
+uv pip install tabsdata
+```
+
+Yanked dependencies
+
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
+```
+
+### Start the Tabsdata server
+
+`tdkserver quickstart` initializes and deploys a Tabsdata Instance. The command should take around 30 seconds to fully execute.
+
+```bash
+tdkserver quickstart
+```
+
+Where the server runs
+
+Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provider that runs pods as native processes in your Python environment instead of Docker containers, so it needs no root or administrator access. See [Initialize a Server](#initialize-a-server) for the full lifecycle. Tabsdata can also be installed on AWS EKS, Azure AKS, Google GKE or Snowflake.
 
 note
 
-If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers):
-
-```bash
-tdkserver quickstart --requirements <REQS_FILE>
-```
-
-To add it to an instance that already exists, use `tdkserver venv update`. Its `--name` takes a comma-separated list of virtual environments. Leave it out to update all of them:
-
-```bash
-tdkserver venv update --instance <TABSDATA_INSTANCE> --name fn,ag --requirements <REQS_FILE>
-```
+If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, or the SQL Server connector, they need a database driver that Tabsdata cannot redistribute. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/developer/server-admin/third-party-database-drivers).
 
 ### Check Tabsdata Server Status
 
@@ -50,17 +124,17 @@ Output
 
 ```
 Instances
-┌────────────┬────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
-│ Name       │ Folder                             │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
-├────────────┼────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ myinstance │ ~/.tabsdata/instances/myinstance   │ kminus   │ 2.0.2   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
-└────────────┴────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
+┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
+│ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
+├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
+│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.5.0   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
+└──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
 ```
 
 View the status of the Tabsdata Instance you just deployed.
 
 ```bash
-tdkserver status --instance myinstance
+tdkserver status
 ```
 
 Output
@@ -110,6 +184,100 @@ tip
 
 ```bash
 tdk login --server localhost --user admin --password tabsdata
+```
+
+Next: [Run Your First Data Flow](https://docs.tabsdata.com/developer/guide/run-your-first-data-flow). Register and run your first pipeline.
+
+## Upgrade Tabsdata
+
+To upgrade Tabsdata, follow the steps below:
+
+### Create a new virtual environment
+
+-   macOS / Linux
+-   Windows (PowerShell)
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```bash
+conda create -n tabsdata-new python=3.12 -y
+conda activate tabsdata-new
+```
+
+```bash
+uv venv --python 3.12.13 .venv-new
+source .venv-new/bin/activate
+```
+
+```bash
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv-new
+source .venv-new/bin/activate
+```
+
+```bash
+python3 -m venv .venv-new
+source .venv-new/bin/activate
+```
+
+-   conda
+-   uv
+-   pyenv
+-   venv
+
+```powershell
+conda create -n tabsdata-new python=3.12 -y
+conda activate tabsdata-new
+```
+
+```powershell
+uv venv --python 3.12.13 .venv-new
+.venv-new\Scripts\activate
+```
+
+```powershell
+pyenv install 3.12.13
+pyenv local 3.12.13
+python -m venv .venv-new
+.venv-new\Scripts\activate
+```
+
+```powershell
+python -m venv .venv-new
+.venv-new\Scripts\activate
+```
+
+### Install the new version of Tabsdata
+
+-   pip
+-   uv
+
+```bash
+pip install tabsdata
+```
+
+```bash
+uv pip install tabsdata
+```
+
+Yanked dependencies
+
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
+```
+
+### Upgrade your Tabsdata Server
+
+From the new virtual environment, run:
+
+```bash
+tdkserver upgrade --apply true
 ```
 
 ## Initialize a Server

@@ -75,22 +75,30 @@ python -m venv .venv
 
 ### Install Tabsdata
 
--   uv
 -   pip
-
-```bash
-uv pip install tabsdata
-```
+-   uv
 
 ```bash
 pip install tabsdata
 ```
 
+```bash
+uv pip install tabsdata
+```
+
+Yanked dependencies
+
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
+```
+
 Where the server runs
 
-Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provider that runs pods as native processes in your Python environment instead of Docker containers, so it needs no root or administrator access. Continue with [Deploy on k-minus](https://docs.tabsdata.com/developer/server-admin/kminus), or deploy on [AWS EKS](https://docs.tabsdata.com/developer/server-admin/eks-install), [Azure AKS](https://docs.tabsdata.com/developer/server-admin/aks-install), or [Google GKE](https://docs.tabsdata.com/developer/server-admin/gke-install).
+Tabsdata runs on Kubernetes, and this install uses `kminus`: a lightweight provider that runs pods as native processes in your Python environment instead of Docker containers, so it needs no root or administrator access. Continue with [Install on Your Laptop](https://docs.tabsdata.com/developer/server-admin/kminus), or deploy on [AWS EKS](https://docs.tabsdata.com/developer/server-admin/eks-install), [Azure AKS](https://docs.tabsdata.com/developer/server-admin/aks-install), or [Google GKE](https://docs.tabsdata.com/developer/server-admin/gke-install).
 
-Next: [Deploy on k-minus](https://docs.tabsdata.com/developer/server-admin/kminus) to start a local Tabsdata Server.
+Next: [Install on Your Laptop](https://docs.tabsdata.com/developer/server-admin/kminus) to start a local Tabsdata Server.
 
 ## Upgrade Tabsdata
 

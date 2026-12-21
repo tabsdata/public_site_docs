@@ -123,4 +123,4 @@ def validate()
 
 Validate that `docs_per_trx` is positive.
 
-Called by the framework; raises `MongoDBValidateException`.
+Called by the framework; raises [`MongoDBValidateException`](https://docs.tabsdata.com/api/category/errors/error/mongodbvalidateexception).

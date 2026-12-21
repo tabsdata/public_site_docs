@@ -59,4 +59,4 @@ def validate()
 
 Cross-field validation of `format_cfg` (dest side).
 
-Called by the framework; raises `GCSValidateException` on failure.
+Called by the framework; raises [`GCSValidateException`](https://docs.tabsdata.com/api/category/errors/error/gcsvalidateexception) on failure.

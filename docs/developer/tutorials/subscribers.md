@@ -58,7 +58,7 @@ Below is the list of destination connectors that are currently supported nativel
 
 -   [Local File System](https://docs.tabsdata.com/developer/tutorials/subscribers/local-file-system)
 -   [Amazon S3](https://docs.tabsdata.com/developer/tutorials/subscribers/amazon-s3)
--   [Amazon Redshift](https://docs.tabsdata.com/developer/guide/connectors/redshift)
+-   [Amazon Redshift](https://docs.tabsdata.com/developer/guide/destinations/redshift)
 -   [AWS Glue - Iceberg tables](https://docs.tabsdata.com/developer/tutorials/subscribers/aws-iceberg)
 -   [Azure Blob Storage](https://docs.tabsdata.com/developer/tutorials/subscribers/azure)
 -   [BigQuery](https://docs.tabsdata.com/developer/tutorials/subscribers/bigquery)

@@ -1,6 +1,6 @@
 # AzBlobLocation
 
-> Azure Blob staging area for `ClickHouseDest`.
+> Azure Blob staging area for `ClickHouseSrc` and `ClickHouseDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-clickhouse
 
@@ -17,11 +17,11 @@ class AzBlobLocation(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-clickhouse)
 
-**Categories:** destination
+**Categories:** destination, source
 
-Azure Blob staging area for [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
+Azure Blob staging area for [`ClickHouseSrc`](https://docs.tabsdata.com/api/category/connectors/source/clickhousesrc) and [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
 
-The plugin uploads parquet to the container, then references it via ClickHouse's `azureBlobStorage()` table function to ingest it.
+The destination uploads parquet to the container, then references it via ClickHouse's `azureBlobStorage()` table function to ingest it. The source has ClickHouse write each query's result into the container through the same table function, then reads it.
 
 ## Parameters
 
@@ -47,4 +47,4 @@ parameter
 
 `cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional config dict; its `obstore.*` keys configure the store parquet is staged through. `obstore.endpoint` (e.g. Azurite) also becomes the account URL ClickHouse reads the staged file from.
+Optional config dict; its `obstore.*` keys configure the store parquet is staged through. `obstore.endpoint` (e.g. Azurite) also becomes the account URL ClickHouse reads and writes the staged file at.

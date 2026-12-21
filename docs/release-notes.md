@@ -2,6 +2,17 @@
 
 Source: https://docs.tabsdata.com/release-notes
 
+## Tabsdata 2.6.0 — December 20, 2026
+
+**New:**
+
+-   Amazon Redshift, Snowflake and BigQuery source connectors, and an updated Databricks source connector. Bulk load support. Multiple tables can be loaded consistently, using point in time or transactional reads depending on the capabilities of the external system.
+-   The living catalog now covers all Tabsdata projects. Agents get real time information about all the data in Tabsdata, so they can make informed decisions and recommendations, prioritizing the most refined data available.
+
+**Improvements:**
+
+-   UI: Several improvements to navigation and discovery. Immediate feedback on new data and schema changes, and easy navigation to cross reference what has changed over time.
+
 ## Tabsdata 2.5.0 — December 8, 2026
 
 **New:**
@@ -157,7 +168,7 @@ def stream_sales_changes(
     return concat(orders), concat(customers)
 ```
 
-Each table's snapshot starts with a `LOAD` row, which tells the consumer to empty its copy of the table before applying the rows that follow. See [Postgres CDC](https://docs.tabsdata.com/guide/connectors/postgres-cdc), [MySQL CDC](https://docs.tabsdata.com/guide/connectors/mysql-cdc) and [Db2 CDC](https://docs.tabsdata.com/guide/connectors/db2-cdc).
+Each table's snapshot starts with a `LOAD` row, which tells the consumer to empty its copy of the table before applying the rows that follow. See [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc), [MySQL CDC](https://docs.tabsdata.com/guide/sources/mysql-cdc) and [Db2 CDC](https://docs.tabsdata.com/guide/sources/db2-cdc).
 
 ### Batch settings for stream publishers
 

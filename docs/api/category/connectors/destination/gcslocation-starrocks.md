@@ -1,6 +1,6 @@
 # GCSLocation
 
-> GCS staging area for `StarRocksDest`.
+> GCS staging area for `StarRocksSrc` and `StarRocksDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-starrocks
 
@@ -18,11 +18,11 @@ class GCSLocation(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-starrocks)
 
-**Categories:** destination
+**Categories:** destination, source
 
-GCS staging area for [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
+GCS staging area for [`StarRocksSrc`](https://docs.tabsdata.com/api/category/connectors/source/starrockssrc) and [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
 
-Carries two credentials, one per code path (mirroring ClickHouse): `credentials` (GCP service-account JSON) uploads parquet via the native GCS API, while `hmac_credentials` (GCS HMAC keys) let StarRocks' `FILES()` table function read the staged file back through the S3-compatible endpoint (`https://storage.googleapis.com`, the only protocol StarRocks speaks to GCS). Both are required.
+Carries two credentials, one per code path (mirroring ClickHouse): `credentials` (GCP service-account JSON) is what Tabsdata reads, writes and deletes the staged files with through the native GCS API, while `hmac_credentials` (GCS HMAC keys) let StarRocks' `FILES()` table function read the destination's staged file, and write the source's, through the S3-compatible endpoint (`https://storage.googleapis.com`, the only protocol StarRocks speaks to GCS). Both are required.
 
 ## Parameters
 
@@ -36,13 +36,13 @@ parameter
 
 `credentials`[GCPJson](https://docs.tabsdata.com/api/category/connectors/credentials/gcpjson)
 
-GCP service-account JSON credentials (upload).
+GCP service-account JSON credentials (Tabsdata's own access).
 
 parameter
 
 `hmac_credentials`[GCPHmac](https://docs.tabsdata.com/api/category/connectors/credentials/gcphmac)
 
-GCS HMAC access-key / secret-key credentials (StarRocks' S3-compatible read-back).
+GCS HMAC access-key / secret-key credentials (StarRocks' S3-compatible access).
 
 parameter
 

@@ -1,6 +1,6 @@
 # GCSLocation
 
-> GCS staging area for `ClickHouseDest`.
+> GCS staging area for `ClickHouseSrc` and `ClickHouseDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-clickhouse
 
@@ -18,11 +18,11 @@ class GCSLocation(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-clickhouse)
 
-**Categories:** destination
+**Categories:** destination, source
 
-GCS staging area for [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
+GCS staging area for [`ClickHouseSrc`](https://docs.tabsdata.com/api/category/connectors/source/clickhousesrc) and [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
 
-Carries two credentials, one per code path: `credentials` (GCP service-account JSON) uploads parquet via the native GCS API, while `hmac_credentials` (GCS HMAC keys) let ClickHouse's `s3()` table function fetch the staged file back through the S3-compatible endpoint (the only protocol ClickHouse speaks to GCS). Both are required.
+Carries two credentials, one per code path: `credentials` (GCP service-account JSON) is what Tabsdata uploads, lists, reads and deletes the staged parquet with, through the native GCS API, while `hmac_credentials` (GCS HMAC keys) let ClickHouse's `s3()` table function read or write the staged file through the S3-compatible endpoint (the only protocol ClickHouse speaks to GCS). Both are required.
 
 ## Parameters
 
@@ -36,13 +36,13 @@ parameter
 
 `credentials`[GCPJson](https://docs.tabsdata.com/api/category/connectors/credentials/gcpjson)
 
-GCP service-account JSON credentials (upload).
+GCP service-account JSON credentials (Tabsdata's own access).
 
 parameter
 
 `hmac_credentials`[GCPHmac](https://docs.tabsdata.com/api/category/connectors/credentials/gcphmac)
 
-GCS HMAC access-key / secret-key credentials (ClickHouse's S3-compatible read-back).
+GCS HMAC access-key / secret-key credentials (ClickHouse's S3-compatible access).
 
 parameter
 
@@ -54,7 +54,7 @@ parameter
 
 `cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional config dict; its `obstore.*` keys configure the store parquet is staged through. An endpoint key is refused: ClickHouse reads GCS through Google's S3-compatible endpoint.
+Optional config dict; its `obstore.*` keys configure the store parquet is staged through. An endpoint key is refused: ClickHouse reaches GCS through Google's S3-compatible endpoint.
 
 ## Methods
 
@@ -68,4 +68,4 @@ def validate()
 
 Refuse an `obstore.*` key that moves the store elsewhere.
 
-Called by the framework; raises `ClickHouseValidateException`.
+Called by the framework; raises [`ClickHouseValidateException`](https://docs.tabsdata.com/api/category/errors/error/clickhousevalidateexception).

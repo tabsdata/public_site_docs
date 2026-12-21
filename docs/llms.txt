@@ -1,6 +1,21 @@
 # Tabsdata documentation
 
-> Documentation for Tabsdata 2.5.0, an AI-first data integration (ETL/ELT) platform for agentic data engineering, built on a declarative publish-subscribe server for tables. Python functions declare the tables they read and write: publishers bring data from sources into versioned tables, transformers produce new tables, subscribers deliver them to destinations. The server derives the dependency graph from those declarations and runs downstream functions when an upstream table gets a new version, with no external scheduler. Tables are immutable and versioned, and lineage and provenance come from execution itself. The dependency graph, table versions, execution history and semantic catalog are addressable through the same server and the same `tdk` CLI, with one data model and one set of ids, so an AI agent does discovery, duplication checks, assembly and boilerplate from one vocabulary, and an engineer reviews and approves every change before it propagates. Two views of the guide: the Agentic guide at /guide gives steps an agent can follow; the Developer guide at /developer/guide gives concepts, configuration and reference for engineers working by hand.
+> Documentation for Tabsdata 2.6.0. Tabsdata makes AI agents accountable for the data work they do. When an agent builds or changes a pipeline, Tabsdata records who directed it, what code ran, which inputs it read and what it produced. Every result can be inspected, compared, rolled back and reproduced. Tabsdata is an agentic data flow (ETL/ELT) platform, built on a declarative publish-subscribe server for tables. Python functions declare the tables they read and write: publishers bring data from sources into versioned tables, transformers produce new tables, subscribers deliver them to destinations. The server derives the dependency graph from those declarations and runs downstream functions when an upstream table gets a new version, with no external scheduler. Tables are immutable and versioned, and lineage and provenance come from execution itself. The dependency graph, table versions, execution history and semantic catalog are addressable through the same server and the same `tdk` CLI, with one data model and one set of ids, so an AI agent does discovery, duplication checks, assembly and boilerplate from one vocabulary, and an engineer reviews and approves every change before it propagates. Two views of the guide: the Agentic guide at /guide gives steps an agent can follow; the Developer guide at /developer/guide gives concepts, configuration and reference for engineers working by hand.
+
+Every run records:
+
+- Who: the user who started it or directed the agent, and when.
+- What ran: the exact version of the code.
+- On which data: the exact version of every input table.
+- What it produced: a new table version. Nothing is overwritten. Versions can be compared, audited and rolled back.
+- Whether it holds up: validation checks run in the same graph. Their results are versioned tables too.
+- How it connects: lineage and provenance come from what the server actually ran. Nobody has to document them.
+
+Agents act only with the permissions of the user directing them. Authorization is per project, which scopes each agent's reach project by project. Agent work and human work share one run history and one lineage graph. Reviewers see both the same way. Tabby, the built-in agent, runs on an LLM. Customers bring the LLM of their choice, such as OpenAI or Claude.
+
+Who uses Tabsdata: data platform leads piloting AI agents on data, who need to approve what those agents produce before it reaches dashboards, models or customers; data engineers using AI coding agents, who want every agent change to be reviewable, comparable with the last version and reversible in one step; governance, risk and compliance teams, who have to show auditors how a number was produced, by whom or by which agent, and from which data. Teams usually adopt it after one of three moments: an agent-built table breaks something downstream and nobody can say what changed; an auditor asks how an AI-produced figure was made; a pilot stalls because nobody will sign off on agent work they cannot inspect.
+
+Business needs it serves: AI agent governance (every agent action has an owner, a code version and a set of inputs, and each agent is restricted to the projects its user can access); data lineage (any table version traces back to the exact code, inputs and user or agent that produced it); regulatory compliance (who changed what, when and with which code, and any past result reproduced on demand); data quality and cleansing (validation inside the pipeline graph, every check's result kept as a versioned table); agentic data engineering (agents build and change pipelines from the live catalog, every change reviewable and reversible); data discovery (people and agents search the semantic catalog and connected sources by what the data means, and start from real schemas).
 
 Local quick start: Python 3.12, `pip install tabsdata`, `tdkserver quickstart -y --details false`, then `tdk login --server localhost --user admin --password tabsdata`. The UI is at http://localhost:2457, the API on the same port. The default instance is named `tabsdata`. Tabsdata lands beside an existing warehouse or lakehouse and delivers governed, versioned tables into it; the same function code runs on a laptop or on Kubernetes, in your cloud, hybrid or on-premises. The `tabsdata` package on PyPI is Tabsdata Enterprise, built on the Apache-licensed open source Tabsdata on GitHub; the full platform is free for self-supported deployments, with no feature gates.
 
@@ -29,8 +44,12 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 
 - [Introduction](https://docs.tabsdata.com/guide/introduction): Tabsdata overview covering Python functions as workflows, Polars expression transforms, automatic DAG orchestration, data versioning, the tdk coding agent skill, and built-in connectors for Snowflake, S3, Postgres, MySQL, and Databricks.
 - [Install Tabsdata](https://docs.tabsdata.com/guide/install): Installs the Tabsdata Python package with pip or uv, creates a virtual environment, sets the Anthropic or OpenAI LLM key, runs tdkserver quickstart with the kminus provider, and logs in.
+- [Install on Your Laptop](https://docs.tabsdata.com/guide/install/laptop): Install Tabsdata and run a local Tabsdata Server on your laptop with k-minus.
+- [Install on AWS EKS](https://docs.tabsdata.com/guide/install/aws-eks)
+- [Install on Azure AKS](https://docs.tabsdata.com/guide/install/azure-aks)
+- [Install on Google GKE](https://docs.tabsdata.com/guide/install/google-gke)
 - [Configure Your AI Agent](https://docs.tabsdata.com/guide/connect-agent): Install the Tabsdata skill so a coding agent works with Tabsdata through tdk in its own shell, then log in so the agent acts through your session.
-- [Run Your First Data Integration](https://docs.tabsdata.com/guide/run-your-first-data-integration): Quickstart that has a coding agent build a Tabsdata workflow from a CSV: publisher, transformer adding full_name and dropping age, and subscriber writing people.jsonl, then checking the UI.
+- [Run Your First Data Flow](https://docs.tabsdata.com/guide/run-your-first-data-flow): Quickstart that has a coding agent build a Tabsdata workflow from a CSV: publisher, transformer adding full_name and dropping age, and subscriber writing people.jsonl, then checking the UI.
 
 ## Architecture
 
@@ -47,6 +66,7 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 - [Subscribers](https://docs.tabsdata.com/guide/functions/subscribers): How @subscriber reads Tabsdata tables, maps function returns to destination slots, and writes to an external system.
 - [Tables](https://docs.tabsdata.com/guide/tables): Covers Tabsdata Tables as persistent, versioned stores of function output: version history, the table reference format (`collection/table@version` with HEAD, INITIAL, and ranges), private `_` tables, and commit-based triggers.
 - [Execution Plans](https://docs.tabsdata.com/guide/execution/execution-plans): Explains the execution plan DAG Tabsdata builds when a Function is triggered, how Functions pass data through Tables, determinism, and the tdk plan, trx, fnrun, and worker commands.
+- [Version Resolution](https://docs.tabsdata.com/guide/execution/version-resolution): When Tabsdata picks the Table versions a Function reads, and which versions it reads when the same execution plan writes the Table.
 - [Transactions](https://docs.tabsdata.com/guide/execution/transactions): Explains how transactions group Table changes within a Collection so they commit together, preserve pristine state on failure, and make execution plans multi-transactional across Collections.
 - [Function Runs](https://docs.tabsdata.com/guide/execution/function-runs): Function Runs cover how each Function execution in an Execution Plan is tracked, including status, logs, Worker assignment, recovery, and replay, with CLI commands linked.
 - [Workers](https://docs.tabsdata.com/guide/execution/workers): Explains what a Tabsdata worker is, how retries work (three attempts by default), and the tdk worker logs, recover, and list commands with their filters.
@@ -58,31 +78,47 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 - [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution): What strict and update do when a write brings a new column or a wider type, per table destination: the write behavior matrix, type widening, native and Iceberg schema evolution, and the permissions update needs.
 - [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options): The obstore.* keys that configure the object store behind the file connectors and the staging locations: which keys each provider takes, where they are set, and what they override.
 - [SQL Merge](https://docs.tabsdata.com/guide/functions/sql-merge): How Subscriber Functions apply inserts, updates, and deletes to Snowflake, BigQuery, Databricks, and Amazon Redshift tables.
-- [Amazon Redshift](https://docs.tabsdata.com/guide/connectors/redshift): Reference for the Tabsdata Amazon Redshift connector.
-- [Amazon S3](https://docs.tabsdata.com/guide/connectors/amazon-s3): Reference for the Tabsdata Amazon S3 connector.
-- [Apache Druid](https://docs.tabsdata.com/guide/connectors/druid): Reference for the Tabsdata Apache Druid destination connector, cloud staging, and subscriber configuration.
-- [AWS Glue](https://docs.tabsdata.com/guide/connectors/aws-glue): Reference for the Tabsdata AWS Glue connector, which writes Apache Iceberg tables registered in the AWS Glue Data Catalog.
-- [Azure](https://docs.tabsdata.com/guide/connectors/azure): Reference for the Tabsdata Azure Blob Storage connector.
-- [BigQuery](https://docs.tabsdata.com/guide/connectors/bigquery): Reference for the Tabsdata BigQuery connector.
-- [ClickHouse](https://docs.tabsdata.com/guide/connectors/clickhouse): Reference for the Tabsdata ClickHouse destination connector, cloud staging, and subscriber configuration.
-- [Databricks](https://docs.tabsdata.com/guide/connectors/databricks): Reference for the Tabsdata Databricks connector.
-- [Db2](https://docs.tabsdata.com/guide/connectors/db2): Reference for the Tabsdata Db2 connector.
-- [Db2 CDC](https://docs.tabsdata.com/guide/connectors/db2-cdc): Reference for the Tabsdata Db2 CDC stream source: SQL Replication prerequisites, the full load, change rows, and the connection.
-- [Google Cloud Storage](https://docs.tabsdata.com/guide/connectors/gcp): Reference for the Tabsdata Google Cloud Storage connector.
-- [Kafka](https://docs.tabsdata.com/guide/connectors/kafka): Reference for the Tabsdata Kafka stream source: message formats, schema registries, dead letter topics, consumer groups, and the connection.
-- [Local File System](https://docs.tabsdata.com/guide/connectors/local-file-system): Reference for the Tabsdata Local File System connector.
-- [MariaDB](https://docs.tabsdata.com/guide/connectors/mariadb): Reference for the Tabsdata MariaDB connector.
-- [MongoDB](https://docs.tabsdata.com/guide/connectors/mongodb): Reference for the Tabsdata MongoDB destination connector and subscriber configuration.
-- [MSSQL](https://docs.tabsdata.com/guide/connectors/mssql): Reference for the Tabsdata MSSQL connector.
-- [MySQL](https://docs.tabsdata.com/guide/connectors/mysql): Reference for the Tabsdata MySQL connector.
-- [MySQL CDC](https://docs.tabsdata.com/guide/connectors/mysql-cdc): Reference for the Tabsdata MySQL CDC stream source: prerequisites, the full load, change rows, and the connection.
-- [Oracle](https://docs.tabsdata.com/guide/connectors/oracle): Reference for the Tabsdata Oracle connector.
-- [Postgres](https://docs.tabsdata.com/guide/connectors/postgres): Reference for the Tabsdata Postgres connector.
-- [Postgres CDC](https://docs.tabsdata.com/guide/connectors/postgres-cdc): Reference for the Tabsdata Postgres CDC stream source: prerequisites, the full load, change rows, and the connection.
-- [Salesforce](https://docs.tabsdata.com/guide/connectors/salesforce): Reference for the Tabsdata Salesforce connectors: SOQL queries, reports, and the shared connection.
-- [Snowflake](https://docs.tabsdata.com/guide/connectors/snowflake): Reference for the Tabsdata Snowflake connector.
-- [StarRocks](https://docs.tabsdata.com/guide/connectors/starrocks): Reference for the Tabsdata StarRocks destination connector, cloud staging, and subscriber configuration.
+- [Amazon Redshift](https://docs.tabsdata.com/guide/sources/redshift): Reference for the Tabsdata Amazon Redshift connector.
+- [Amazon S3](https://docs.tabsdata.com/guide/sources/amazon-s3): Reference for the Tabsdata Amazon S3 connector.
+- [Azure](https://docs.tabsdata.com/guide/sources/azure): Reference for the Tabsdata Azure Blob Storage connector.
+- [BigQuery](https://docs.tabsdata.com/guide/sources/bigquery): Reference for the Tabsdata BigQuery connector.
+- [ClickHouse](https://docs.tabsdata.com/guide/sources/clickhouse): Reference for the Tabsdata ClickHouse connector.
+- [Databricks](https://docs.tabsdata.com/guide/sources/databricks): Reference for the Tabsdata Databricks connector.
+- [Db2](https://docs.tabsdata.com/guide/sources/db2): Reference for the Tabsdata Db2 connector.
+- [Db2 CDC](https://docs.tabsdata.com/guide/sources/db2-cdc): Reference for the Tabsdata Db2 CDC stream source: SQL Replication prerequisites, the full load, change rows, and the connection.
+- [Google Cloud Storage](https://docs.tabsdata.com/guide/sources/gcp): Reference for the Tabsdata Google Cloud Storage connector.
+- [Kafka](https://docs.tabsdata.com/guide/sources/kafka): Reference for the Tabsdata Kafka stream source: message formats, schema registries, dead letter topics, consumer groups, and the connection.
+- [Local File System](https://docs.tabsdata.com/guide/sources/local-file-system): Reference for the Tabsdata Local File System connector.
+- [MariaDB](https://docs.tabsdata.com/guide/sources/mariadb): Reference for the Tabsdata MariaDB connector.
+- [MSSQL](https://docs.tabsdata.com/guide/sources/mssql): Reference for the Tabsdata MSSQL connector.
+- [MySQL](https://docs.tabsdata.com/guide/sources/mysql): Reference for the Tabsdata MySQL connector.
+- [MySQL CDC](https://docs.tabsdata.com/guide/sources/mysql-cdc): Reference for the Tabsdata MySQL CDC stream source: prerequisites, the full load, change rows, and the connection.
+- [Oracle](https://docs.tabsdata.com/guide/sources/oracle): Reference for the Tabsdata Oracle connector.
+- [Postgres](https://docs.tabsdata.com/guide/sources/postgres): Reference for the Tabsdata Postgres connector.
+- [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc): Reference for the Tabsdata Postgres CDC stream source: prerequisites, the full load, change rows, and the connection.
+- [Salesforce](https://docs.tabsdata.com/guide/sources/salesforce): Reference for the Tabsdata Salesforce connectors: SOQL queries, reports, and the shared connection.
+- [Snowflake](https://docs.tabsdata.com/guide/sources/snowflake): Reference for the Tabsdata Snowflake connector.
+- [StarRocks](https://docs.tabsdata.com/guide/sources/starrocks): Reference for the Tabsdata StarRocks connector.
 - [Grok for Log Files](https://docs.tabsdata.com/guide/grok-for-log-files): Grok method of TableFrame parses string columns into typed columns using Grok patterns and a ColumnDefinition schema, with predefined patterns, repeated captures, and null handling for non-matching rows.
+- [Amazon Redshift](https://docs.tabsdata.com/guide/destinations/redshift): Reference for the Tabsdata Amazon Redshift connector.
+- [Amazon S3](https://docs.tabsdata.com/guide/destinations/amazon-s3): Reference for the Tabsdata Amazon S3 connector.
+- [Apache Druid](https://docs.tabsdata.com/guide/destinations/druid): Reference for the Tabsdata Apache Druid destination connector, cloud staging, and subscriber configuration.
+- [AWS Glue](https://docs.tabsdata.com/guide/destinations/aws-glue): Reference for the Tabsdata AWS Glue connector, which writes Apache Iceberg tables registered in the AWS Glue Data Catalog.
+- [Azure](https://docs.tabsdata.com/guide/destinations/azure): Reference for the Tabsdata Azure Blob Storage connector.
+- [BigQuery](https://docs.tabsdata.com/guide/destinations/bigquery): Reference for the Tabsdata BigQuery connector.
+- [ClickHouse](https://docs.tabsdata.com/guide/destinations/clickhouse): Reference for the Tabsdata ClickHouse connector.
+- [Databricks](https://docs.tabsdata.com/guide/destinations/databricks): Reference for the Tabsdata Databricks connector.
+- [Db2](https://docs.tabsdata.com/guide/destinations/db2): Reference for the Tabsdata Db2 connector.
+- [Google Cloud Storage](https://docs.tabsdata.com/guide/destinations/gcp): Reference for the Tabsdata Google Cloud Storage connector.
+- [Local File System](https://docs.tabsdata.com/guide/destinations/local-file-system): Reference for the Tabsdata Local File System connector.
+- [MariaDB](https://docs.tabsdata.com/guide/destinations/mariadb): Reference for the Tabsdata MariaDB connector.
+- [MongoDB](https://docs.tabsdata.com/guide/destinations/mongodb): Reference for the Tabsdata MongoDB destination connector and subscriber configuration.
+- [MSSQL](https://docs.tabsdata.com/guide/destinations/mssql): Reference for the Tabsdata MSSQL connector.
+- [MySQL](https://docs.tabsdata.com/guide/destinations/mysql): Reference for the Tabsdata MySQL connector.
+- [Oracle](https://docs.tabsdata.com/guide/destinations/oracle): Reference for the Tabsdata Oracle connector.
+- [Postgres](https://docs.tabsdata.com/guide/destinations/postgres): Reference for the Tabsdata Postgres connector.
+- [Snowflake](https://docs.tabsdata.com/guide/destinations/snowflake): Reference for the Tabsdata Snowflake connector.
+- [StarRocks](https://docs.tabsdata.com/guide/destinations/starrocks): Reference for the Tabsdata StarRocks connector.
 - [Custom Connectors](https://docs.tabsdata.com/guide/plugins): Guide to building a custom Tabsdata connector as a Python package: SQLite source and destination, entry points, error codes, installation, and use in Functions.
 
 ## Orchestration and Triggers
@@ -98,6 +134,7 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 
 - [Secrets Management](https://docs.tabsdata.com/guide/secrets-management/): Explains how to register credentials in Tabsdata Connections via `tdk connection template` and `tdk collection create`/`update`, the dehydration into a secret store, `$secret:<VARIABLE>` environment references, and the security tradeoffs of passing secrets to a coding agent.
 - [Service Tokens](https://docs.tabsdata.com/guide/service-tokens): How a service token lets CI jobs, schedulers and scripts call Tabsdata as its owner without a password, and which of the owner's permissions it carries.
+- [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints): The network endpoints Tabsdata functions reach, how to list them with tdk endpoints, and how they are registered and approved on Snowflake.
 - [User Interface](https://docs.tabsdata.com/guide/user-interface): Tabsdata web UI pages for the Overview, Projects, Collections, Functions, Tables, Executions, Worker logs, Triggers, Search, Tabby, Security, System, and Account, plus the local URL and demo.
 - [Tabby](https://docs.tabsdata.com/guide/tabby): The built-in operational agent, opened from the UI. It answers questions about the server's resources, monitors dataflows, traces failures to root cause and suggests fixes, and, when the server allows it, creates and changes resources on request. It runs in the server's AI agent service (port 2459) and needs an Anthropic or OpenAI key, set with `tdkserver quickstart --config anthropic-key=env:ANTHROPIC_API_KEY`.
 - [Data Quality](https://docs.tabsdata.com/guide/data-quality): Data quality checks in Tabsdata: DataQuality classifiers (IsNotNull, IsBetween, IsIn, Matches, ScaleCategorizer) and operators (Filter, Select, Summary, Fail, Enrich) passed via on_tables to publishers and transformers.
@@ -194,13 +231,12 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 
 - [Configure Your AI Agent](https://docs.tabsdata.com/server-admin/connect-agent): Install the Tabsdata skill for your coding agents with tdk ai agents install, then log in so each agent acts through your session.
 
-## Server administration: Deploy a Server
+## Server administration: Install a Server
 
-- [Deploy on k-minus](https://docs.tabsdata.com/server-admin/kminus): Quickstart a local Tabsdata Server or manage its k-minus lifecycle step by step.
-- [Deploy on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install): Covers installing Tabsdata on AWS EKS: priority classes, kubeconfig access, RDS PostgreSQL and S3 configuration, tdkserver init/assess/create/start, port-forward login, and optional worker log setup.
-- [Deploy on Azure AKS](https://docs.tabsdata.com/server-admin/aks-install): Installs Tabsdata on Azure AKS using a PostgreSQL flexible server and Blob Storage, covering node pools, priority classes, tdkserver init/assess/create/start, and optional worker logs.
-- [Deploy on Google GKE](https://docs.tabsdata.com/server-admin/gke-install): Install Tabsdata on Google GKE: required GCP resources, priority classes, node pools, optional Cloud Logging worker logs, Cloud SQL and GCS configuration, tdkserver assess, create and start.
-- Deployment: your cloud, hybrid or fully on-premises, on Kubernetes (kminus locally, EKS, AKS, GKE); your data never leaves your network.
+- [Install on Your Laptop](https://docs.tabsdata.com/server-admin/kminus): Install Tabsdata and run a local Tabsdata Server on your laptop with k-minus.
+- [Install on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install): Covers installing Tabsdata on AWS EKS: priority classes, kubeconfig access, RDS PostgreSQL and S3 configuration, tdkserver init/assess/create/start, port-forward login, and optional worker log setup.
+- [Install on Azure AKS](https://docs.tabsdata.com/server-admin/aks-install): Installs Tabsdata on Azure AKS using a PostgreSQL flexible server and Blob Storage, covering node pools, priority classes, tdkserver init/assess/create/start, and optional worker logs.
+- [Install on Google GKE](https://docs.tabsdata.com/server-admin/gke-install): Install Tabsdata on Google GKE: required GCP resources, priority classes, node pools, optional Cloud Logging worker logs, Cloud SQL and GCS configuration, tdkserver assess, create and start.
 
 ## Server administration: Server Management
 
@@ -215,10 +251,10 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 
 - [CLI reference](https://docs.tabsdata.com/cli/): [tdk](https://docs.tabsdata.com/cli/tdk) for functions, tables, plans and logs; [tdkserver](https://docs.tabsdata.com/cli/tdkserver) for servers; [interactive CLI](https://docs.tabsdata.com/cli/explorer).
 - [API reference](https://docs.tabsdata.com/api/)
-- [Release notes](https://docs.tabsdata.com/release-notes): 2.2.1 fixed Kafka schema-registry sources, merge initial load and truncate on Databricks, Snowflake and BigQuery, and a stream publisher data-loss case; 2.2.0 added CDC full load for Postgres, MySQL and Db2, data quality trends, service tokens and `tdkserver quickstart --config` and `--fill`.
+- [Release notes](https://docs.tabsdata.com/release-notes): 2.6.0 added Amazon Redshift, Snowflake and BigQuery source connectors, an updated Databricks source connector and a living catalog that covers all projects; 2.5.0 added the Amazon Redshift destination connector and incremental reads of new table versions from a starting point or in batches.
 
 ## Optional
 
 - [Developer guide](https://docs.tabsdata.com/developer/guide/): the same guide written for engineers working by hand.
-- Docs for earlier versions: [2.3.0](https://docs.tabsdata.com/2.3.0/guide/), [2.2.0](https://docs.tabsdata.com/2.2.0/guide/), [2.1.0](https://docs.tabsdata.com/2.1.0/guide/), [2.0.1](https://docs.tabsdata.com/2.0.1/guide/), [2.0.0](https://docs.tabsdata.com/2.0.0/guide/).
+- Docs for earlier versions: [2.5.0](https://docs.tabsdata.com/2.5.0/guide/), [2.4.1](https://docs.tabsdata.com/2.4.1/guide/), [2.3.0](https://docs.tabsdata.com/2.3.0/guide/), [2.2.1](https://docs.tabsdata.com/2.2.1/guide/), [2.2.0](https://docs.tabsdata.com/2.2.0/guide/), [2.1.0](https://docs.tabsdata.com/2.1.0/guide/), [2.0.2](https://docs.tabsdata.com/2.0.2/guide/), [2.0.1](https://docs.tabsdata.com/2.0.1/guide/), [2.0.0](https://docs.tabsdata.com/2.0.0/guide/).
 - [Product site](https://tabsdata.com), [pricing](https://tabsdata.com/pricing) (free for self-supported deployments; paid contracts add 24/7 support, a private Slack channel and full indemnification) and [GitHub](https://github.com/tabsdata): the open source Tabsdata, Apache licensed.

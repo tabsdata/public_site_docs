@@ -21,7 +21,7 @@ A token stops working when any of the following happens:
 -   the owner's account is disabled
 -   the owner's account is deleted
 
-Changing the owner's password does not affect existing tokens. A session started with a token is never renewed, and lasts until the token expires or is revoked.
+Changing the owner's password does not affect existing tokens. A token is never renewed.
 
 Clients send the token in the `Authorization: Bearer <token>` header.
 
@@ -56,16 +56,24 @@ tdk auth service-token revoke --slot 1
 -   `create` is refused if the slot already has a token. Revoke that slot first.
 -   `list` shows each slot's hint, comment, creation time, expiry and **Last used** (updated about every ten minutes).
 
-To run commands as a token, export the token and log in. With no value, `--token` reads the `TDK_TOKEN` environment variable, so the token never appears in shell history:
+See [tdk auth](https://docs.tabsdata.com/cli/tdk/auth/) for every flag of the `service-token` commands.
+
+## Running tdk commands with a token
+
+A service token does not log in. tdk reads the server and the token from environment variables instead. `TDK_SERVER` holds the server URL and `TDK_TOKEN` holds the token. `TDK_PROJECT` names the project the commands target.
 
 ```bash
+export TDK_SERVER=https://tabsdata.example.com
 export TDK_TOKEN=tdst_v1_...
-tdk login --server https://tabsdata.example.com --token
+export TDK_PROJECT=sales
+tdk table list
 ```
 
-`--token` cannot be combined with `--user` or `--password`. A token login is never renewed. When the token expires or is revoked, log in again with a new token.
+With `TDK_SERVER` and `TDK_TOKEN` set, tdk sends the token on every request. It does not read or write the login files in the Tabsdata directory. `tdk login`, `tdk logout`, `tdk set` and `tdk unset` are refused. Nothing is stored for those commands to change.
 
-See [tdk auth](https://docs.tabsdata.com/cli/tdk/auth/) for every flag of the `service-token` commands.
+In a CI job, set `TDK_TOKEN` from the job's secret store.
+
+When the token expires or is revoked, every tdk command fails with exit code 3. Set `TDK_TOKEN` to a new token.
 
 ## Permissions a token carries
 

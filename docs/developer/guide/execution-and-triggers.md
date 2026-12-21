@@ -71,7 +71,7 @@ If the `trigger_by` property is not defined, the behavior depends on the default
 
 **Publishers:** By default, publishers do not have any triggers. If `trigger_by` is not defined, the publisher can only be triggered manually.
 
-**Transformers:** By default, transformers are triggered by a commit to any of their input tables. Hence, if `trigger_by` is not defined, the transformer will automatically respond to new commits to any of its input tables. To specify different trigger tables, define the `trigger_by` tables using a non-empty array.
+**Transformers:** By default, transformers are triggered by a commit to any of their input tables other than the tables they write. Hence, if `trigger_by` is not defined, the transformer will automatically respond to new commits to those tables. To specify different trigger tables, define the `trigger_by` tables using a non-empty array.
 
 **Subscribers:** By default, subscribers are triggered by a commit to any of their input tables. Hence, if `trigger_by` is not defined, the subscriber will automatically respond to new commits to any of its input tables. To specify different trigger tables, define the `trigger_by` tables using a non-empty array.
 

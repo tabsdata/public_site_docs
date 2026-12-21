@@ -49,4 +49,4 @@ def validate()
 
 Validate the combined [`Data`](https://docs.tabsdata.com/api/category/connectors/source/data) payload fits the 10 MB budget.
 
-Called by the framework; raises `DevValidateException`.
+Called by the framework; raises [`DevValidateException`](https://docs.tabsdata.com/api/category/errors/error/devvalidateexception).

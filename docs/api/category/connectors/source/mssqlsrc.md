@@ -109,4 +109,4 @@ def validate()
 
 Cross-field validation: `schema_overrides` length must match `queries`.
 
-Called by the framework; raises `MSSQLValidateException`.
+Called by the framework; raises [`MSSQLValidateException`](https://docs.tabsdata.com/api/category/errors/error/mssqlvalidateexception).

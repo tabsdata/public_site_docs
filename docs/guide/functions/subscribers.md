@@ -123,7 +123,7 @@ Input tables can come from the subscriber's collection or another collection. Up
 ## Lifecycle
 
 -   **Register.** `tdk fn register` uploads the subscriber. Its collection and connection must already exist.
--   **Run.** A manual, scheduled, or table trigger starts a transaction and resolves the requested input versions.
+-   **Run.** A manual, scheduled, or table trigger starts an execution plan. The plan resolves the requested input versions when it is created.
 -   **Write.** The function's returned frames are handed to the destination. The transaction succeeds only after the destination write succeeds.
 -   **Update.** `tdk fn update` replaces the code and decorator settings.
 -   **Delete.** Deleting the function stops future writes. It does not remove data already written to the external system.

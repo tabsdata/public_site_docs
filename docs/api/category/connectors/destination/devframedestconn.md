@@ -23,3 +23,13 @@ parameter
 `folder`[str](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 Folder where each run writes its report, `<transaction id>.json`.
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

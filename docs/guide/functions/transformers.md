@@ -115,12 +115,12 @@ Tabsdata checks the input count, output count, and function signature when the t
 
 A transformer can read tables from its own collection or another collection. Its output tables are always local to the collection where the transformer is registered.
 
-Table references are resolved when a run starts. When a trigger starts a larger execution plan, Tabsdata passes the versions produced for that transaction through the plan so downstream transformers read a consistent set of data.
+Table references are resolved when the execution plan is created. A run that starts later still reads the versions its plan chose. A transformer reads the versions the same plan writes only for the tables whose writers run before it through triggers. See [Version Resolution](https://docs.tabsdata.com/guide/execution/version-resolution).
 
 ## Lifecycle
 
 -   **Register.** `tdk fn register` uploads the transformer to its collection. No connection is required.
--   **Run.** A manual, scheduled, or table trigger starts a transaction and resolves the requested input versions.
+-   **Run.** A manual, scheduled, or table trigger starts an execution plan. The plan resolves the requested input versions when it is created.
 -   **Commit.** A successful run commits the output tables together. Each commit adds a table version.
 -   **Update.** `tdk fn update` replaces the code and decorator settings.
 -   **Delete.** Deleting the function stops future runs but does not delete its output tables or their versions.

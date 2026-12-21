@@ -106,7 +106,7 @@ parameter
 
 `staging`[S3Location](https://docs.tabsdata.com/api/category/connectors/destination/s3location-redshift)
 
-The `S3Location` where parquet is staged before it is loaded. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, the files of a table as `<transaction id>_<n>_<part>.parquet` beside a `<transaction id>_<n>.manifest` listing them, and empties that folder before and after every load; nothing else under `base_path` is touched.
+The `S3Location` where parquet is staged before it is loaded. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, and each write in a folder of its own under it, the files of a table as `<transaction id>_<n>_<part>.parquet` beside a `<transaction id>_<n>.manifest` listing them. A write empties the subscriber's folder before it stages, and deletes its own when it ends; nothing else under `base_path` is touched.
 
 parameter
 
@@ -142,7 +142,7 @@ parameter
 
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)). A key is forwarded, without its prefix, to the library the prefix names: `redshift_connector.<name>` is a keyword of `redshift_connector.connect` (`timeout`, `sslmode`, `tcp_keepalive`, `application_name`, `session_token`, `is_serverless`, ...); `boto3.<name>` a keyword of the S3 client (`endpoint_url`, `verify`, `aws_session_token`, ...); and `botocore.<name>` a keyword of the client's `botocore.config.Config` (`retries`, `connect_timeout`, `read_timeout`, `max_pool_connections`, `proxies`, ...). A key with any other prefix, or one the connector sets itself (from the fields above, and `redshift_connector.max_prepared_statements`), is refused.
+Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)). A key is forwarded, without its prefix, to the library the prefix names: `redshift_connector.<name>` is a keyword of `redshift_connector.connect` (`timeout`, `sslmode`, `tcp_keepalive`, `application_name`, `session_token`, `is_serverless`, ...); `boto3.<name>` a keyword of the S3 client (`endpoint_url`, `verify`, `aws_session_token`, ...); and `botocore.<name>` a keyword of the client's `botocore.config.Config` (`retries`, `connect_timeout`, `read_timeout`, `max_pool_connections`, `proxies`, ...). A key with any other prefix, or one the connector sets itself (from the fields above, and `redshift_connector.max_prepared_statements`), is refused. Without a `redshift_connector.timeout`, a login that gets no answer in 60 seconds is tried again, up to three times, and a statement has no limit; with one, it limits every wait for an answer, a statement's included.
 
 ## Methods
 
@@ -156,4 +156,12 @@ def validate()
 
 Cross-field validation: every `conn_cfg` key names a library and no value the connector sets.
 
-Called by the framework; raises `RedshiftValidateException`.
+Called by the framework; raises [`RedshiftValidateException`](https://docs.tabsdata.com/api/category/errors/error/redshiftvalidateexception).
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

@@ -143,4 +143,4 @@ Switched to `PostgresCdcStreamSrc`, which needs a logical replication slot. The 
 
 [Trigger off a Kafka Stream](https://docs.tabsdata.com/tutorials/trigger-setup/kafka) covers the fourth stream source, which uses the same batch parameters against a topic.
 
-See [Stream Triggers](https://docs.tabsdata.com/guide/triggers/stream) for how a batch becomes a run, and [MySQL CDC](https://docs.tabsdata.com/guide/connectors/mysql-cdc) for every option of the source.
+See [Stream Triggers](https://docs.tabsdata.com/guide/triggers/stream) for how a batch becomes a run, and [MySQL CDC](https://docs.tabsdata.com/guide/sources/mysql-cdc) for every option of the source.

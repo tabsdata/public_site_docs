@@ -1,6 +1,6 @@
 # AzBlobLocation
 
-> Azure Blob staging area for `StarRocksDest`.
+> Azure Blob staging area for `StarRocksSrc` and `StarRocksDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-starrocks
 
@@ -17,11 +17,11 @@ class AzBlobLocation(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-starrocks)
 
-**Categories:** destination
+**Categories:** destination, source
 
-Azure Blob staging area for [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
+Azure Blob staging area for [`StarRocksSrc`](https://docs.tabsdata.com/api/category/connectors/source/starrockssrc) and [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest).
 
-The plugin uploads parquet to the container, then ingests it via a StarRocks `FILES()` reference.
+The destination uploads parquet to the container, then ingests it via a StarRocks `FILES()` reference. The source has StarRocks write each query's result into the container through `INSERT INTO FILES()`, then reads it.
 
 ## Parameters
 

@@ -1,10 +1,10 @@
 # tdkserver help
 
-> Show the commands of tabsdata on kubernetes
+> Show the commands of tabsdata on orchestration platforms
 
 Source: https://docs.tabsdata.com/cli/tdkserver/help
 
-Show the commands of tabsdata on kubernetes
+Show the commands of tabsdata on orchestration platforms
 
 ```bash
 tdkserver help \

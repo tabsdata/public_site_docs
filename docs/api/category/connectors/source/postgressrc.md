@@ -108,4 +108,4 @@ def validate()
 
 Check `schema_overrides` has one entry per query.
 
-Called by the framework; raises `PostgresValidateException` when the lengths differ.
+Called by the framework; raises [`PostgresValidateException`](https://docs.tabsdata.com/api/category/errors/error/postgresvalidateexception) when the lengths differ.

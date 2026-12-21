@@ -31,8 +31,8 @@ tdk fnrun list \
 | Flag | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--proj, -P` | string | Optional | Name of the project to filter function runs by. |
-| `--status` | string (repeatable) | Optional | Filter function runs by status: 'Committed/C, Done/D, Error/E, Failed/F, On Hold/H, Running/R, Run Requested/RR, Rescheduled/RS, Scheduled/S, Canceled/X, Yanked/Y' (case-insensitive). Not together with '--health'. |
-| `--health` | string | Optional | Filter function runs by health, the 'health' of each listed row: error: Failed; warning: Error, On Hold, Yanked; running: Done, Running, Run Requested, Rescheduled, Scheduled; ok: Committed, Canceled. Not together with '--status'. |
+| `--status` | string (repeatable) | Optional | Filter function runs by status: 'Committed/C, Done/D, Error/E, Failed/F, On Hold/H, Running/R, Run Requested/RR, Rescheduled/RS, Scheduled/S, Canceled/X, Yanked/Y, Rewound/W' (case-insensitive). Not together with '--health'. |
+| `--health` | string | Optional | Filter function runs by health, the 'health' of each listed row: error: Failed; warning: Error, On Hold, Yanked; running: Done, Running, Run Requested, Rescheduled, Scheduled; ok: Committed, Rewound, Canceled. Not together with '--status'. |
 | `--coll, -c` | string | Optional | Collection of the function to which the function runs belong. |
 | `--fn` | string | Optional | Name of the function to which the function runs belong. |
 | `--plan` | string | Optional | ID of the plan to filter function runs by. |

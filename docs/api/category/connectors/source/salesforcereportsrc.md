@@ -109,4 +109,4 @@ def validate()
 
 Validate the last-modified column and cutoff are set together.
 
-Called by the framework; raises `SalesforceValidateException`.
+Called by the framework; raises [`SalesforceValidateException`](https://docs.tabsdata.com/api/category/errors/error/salesforcevalidateexception).

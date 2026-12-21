@@ -92,4 +92,4 @@ def validate()
 
 Cross-field validation: `tables` must be non-empty.
 
-Called by the framework; raises `ClickHouseValidateException`.
+Called by the framework; raises [`ClickHouseValidateException`](https://docs.tabsdata.com/api/category/errors/error/clickhousevalidateexception).

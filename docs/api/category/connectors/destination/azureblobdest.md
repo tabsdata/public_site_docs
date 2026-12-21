@@ -95,4 +95,4 @@ def validate()
 
 Cross-field validation of `format_cfg` (dest side).
 
-Called by the framework; raises `AzureBlobValidateException` on failure.
+Called by the framework; raises [`AzureBlobValidateException`](https://docs.tabsdata.com/api/category/errors/error/azureblobvalidateexception) on failure.

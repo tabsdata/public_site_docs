@@ -97,4 +97,4 @@ Two tables are live in **sales\_cdc**, and both gain a version per batch:
 
 Set `replication_slot_behavior` to `"create"` to have the connector make the slot instead of expecting it. `start_from` also accepts `"full"` for a full load of the tracked tables followed by their changes, `"head"` for the oldest retained WAL, or an explicit LSN.
 
-Tabsdata never drops the slot, not even when the function is deleted, and a slot that is no longer read makes the server keep WAL indefinitely. Drop it with `pg_drop_replication_slot('<slot>')` once its stream is gone. See [Postgres CDC](https://docs.tabsdata.com/guide/connectors/postgres-cdc) for every option of the source.
+Tabsdata never drops the slot, not even when the function is deleted, and a slot that is no longer read makes the server keep WAL indefinitely. Drop it with `pg_drop_replication_slot('<slot>')` once its stream is gone. See [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc) for every option of the source.

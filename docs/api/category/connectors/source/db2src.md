@@ -109,4 +109,4 @@ def validate()
 
 Check `schema_overrides` has one entry per query.
 
-Called by the framework; raises `Db2ValidateException` when the lengths differ.
+Called by the framework; raises [`Db2ValidateException`](https://docs.tabsdata.com/api/category/errors/error/db2validateexception) when the lengths differ.

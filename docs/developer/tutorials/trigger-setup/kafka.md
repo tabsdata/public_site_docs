@@ -97,4 +97,4 @@ Set `dlq_topic` on the source, and Kafka messages that cannot be decoded are wri
 
 [Trigger off CDC in an SQL Database](https://docs.tabsdata.com/developer/tutorials/trigger-setup/cdc) covers the other three stream sources, which use the same batch parameters against a database log.
 
-See [Stream Triggers](https://docs.tabsdata.com/developer/guide/triggers/stream) for how a batch becomes a run, and [Kafka](https://docs.tabsdata.com/developer/guide/connectors/kafka) for every option of the source and the connection.
+See [Stream Triggers](https://docs.tabsdata.com/developer/guide/triggers/stream) for how a batch becomes a run, and [Kafka](https://docs.tabsdata.com/developer/guide/sources/kafka) for every option of the source and the connection.

@@ -126,4 +126,4 @@ def validate()
 
 Cross-field validation: `merge_cfg` and `if_table_exists="merge"` require each other, a list of configs must line up with `tables`, `watermark_column` is not a replace's to name, and the disposition, policy and engine form a combination the destination offers.
 
-Called by the framework; raises `BigQueryValidateException`.
+Called by the framework; raises [`BigQueryValidateException`](https://docs.tabsdata.com/api/category/errors/error/bigqueryvalidateexception).

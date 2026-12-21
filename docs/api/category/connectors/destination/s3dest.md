@@ -95,4 +95,4 @@ def validate()
 
 Cross-field validation of `format_cfg` (dest side).
 
-Called by the framework; raises `S3ValidateException` on failure.
+Called by the framework; raises [`S3ValidateException`](https://docs.tabsdata.com/api/category/errors/error/s3validateexception) on failure.

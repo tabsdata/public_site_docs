@@ -106,4 +106,4 @@ def validate()
 
 Check `schema_overrides` has one entry per query.
 
-Called by the framework; raises `MySQLValidateException` when the lengths differ.
+Called by the framework; raises [`MySQLValidateException`](https://docs.tabsdata.com/api/category/errors/error/mysqlvalidateexception) when the lengths differ.

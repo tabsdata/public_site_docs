@@ -63,7 +63,7 @@ Groups are useful for separating workflow steps that happen across tabsdata serv
 
 Groups are also useful for separating data transformation workflow steps by the type of data transformation being done.
 
-For example, a popular data design pattern is the [Medallion Architecture](https://www.databricks.com/blog/what-is-medallion-architecture) for Data Integration, which breaks data transformation into three layers:
+For example, a popular data design pattern is the [Medallion Architecture](https://www.databricks.com/blog/what-is-medallion-architecture) for data flows, which breaks data transformation into three layers:
 
 -   **Bronze:** Layer that ingests raw source data from external systems with the goal of having as close of a representation to data in the external system
 -   **Silver:** Layer that cleans, dedupes, normalizes, and joins related entities

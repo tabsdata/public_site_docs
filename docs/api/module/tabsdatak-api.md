@@ -45,6 +45,7 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-api
 | [`TablesTrigger`](https://docs.tabsdata.com/api/category/functions/trigger/tablestrigger) | Fire on a new version of any of the named tables. |
 | [`TransactionCtx`](#tabsdatak.api.TransactionCtx) | Per-trx context handed by the runtime to every decorated function and connector plugin. |
 | [`transformer`](https://docs.tabsdata.com/api/category/functions/functions/transformer) | Decorate a function as a transformer (table-to-table, no external connection). |
+| [`TransformerInputTablesSpec`](#tabsdatak.api.TransformerInputTablesSpec) |  |
 | [`TransformerTriggerBySpec`](#tabsdatak.api.TransformerTriggerBySpec) |  |
 | [`Trigger`](https://docs.tabsdata.com/api/category/functions/trigger/trigger) | Abstract base for the trigger family. |
 
@@ -399,6 +400,22 @@ parameter
 parameter
 
 `val`[BasicTypeSpec](https://docs.tabsdata.com/api/module/tabsdatak-api#tabsdatak.api.BasicTypeSpec) | None ([str](https://docs.python.org/3/library/stdtypes.html#str) | [int](https://docs.python.org/3/library/functions.html#int) | [float](https://docs.python.org/3/library/functions.html#float) | [bool](https://docs.python.org/3/library/functions.html#bool) | None)
+
+* * *
+
+## TransformerInputTablesSpec
+
+type\_alias
+
+```python
+TransformerInputTablesSpec: list[CollTableVersionsNameSpec]
+```
+
+**Resolved type:**
+
+```python
+list[str]
+```
 
 * * *
 

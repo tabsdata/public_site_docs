@@ -51,6 +51,6 @@ You can connect to a Server using several interfaces:
 
 The `tdkserver` CLI manages the Server lifecycle, including initializing, creating, starting, and stopping a Server.
 
-See [Deploy Tabsdata on k-minus](https://docs.tabsdata.com/server-admin/kminus) for Quickstart and the complete local Server lifecycle. For a managed Kubernetes deployment, choose [AWS EKS](https://docs.tabsdata.com/server-admin/eks-install), [Azure AKS](https://docs.tabsdata.com/server-admin/aks-install), or [Google GKE](https://docs.tabsdata.com/server-admin/gke-install).
+See [Install Tabsdata on Your Laptop](https://docs.tabsdata.com/guide/install/laptop) for Quickstart and the complete local Server lifecycle. For a managed Kubernetes deployment, choose [AWS EKS](https://docs.tabsdata.com/guide/install/aws-eks), [Azure AKS](https://docs.tabsdata.com/guide/install/azure-aks), or [Google GKE](https://docs.tabsdata.com/guide/install/google-gke).
 
 To connect an AI agent, see [Configure Your AI Agent](https://docs.tabsdata.com/server-admin/connect-agent).

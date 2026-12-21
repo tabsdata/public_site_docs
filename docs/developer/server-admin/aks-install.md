@@ -110,16 +110,24 @@ The context is named after the cluster, `<TABSDATA_CLUSTER>`. Its API server end
 
 From a machine with AKS cluster access, create a Python virtual environment and install:
 
+**Using pip:**
+
+```text
+pip install tabsdata
+```
+
 **Using uv:**
 
 ```text
 uv pip install tabsdata
 ```
 
-**Using pip:**
+Yanked dependencies
 
-```text
-pip install tabsdata
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+
+```bash
+uv pip install tabsdata <package>==<version>
 ```
 
 **Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.
@@ -366,7 +374,7 @@ The instance runs but is only accessible via port forwarding. Expose `service/ne
 
 ## Next Steps
 
-Run your first data integration per "Run Your First Data Integration" documentation.
+Run your first data flow per "Run Your First Data Flow" documentation.
 
 ## Appendix: Sizing Service and Function Pods
 

@@ -26,7 +26,7 @@ StarRocks connection.
 
 The database and every destination table must already exist.
 
-Registered on a collection; the runtime resolves it and hands it to the plugin at run time. Each string field accepts a plain string or a [`Secret`](https://docs.tabsdata.com/api/category/connectors/credentials/secret); the plugin reads parsed values through the `_host` / `_port` / `_database` getters.
+Registered on a collection; the runtime resolves it and hands it to the plugin at run time. Each string field accepts a plain string or a [`Secret`](https://docs.tabsdata.com/api/category/connectors/credentials/secret).
 
 ## Parameters
 
@@ -52,7 +52,7 @@ parameter
 
 `staging`[CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-starrocks)
 
-A `CloudLocation` (`S3Location` / `AzBlobLocation` / `GCSLocation`) where parquet is staged before ingest.
+A `CloudLocation` (`S3Location` / `AzBlobLocation` / `GCSLocation`) where parquet is staged before ingest. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, and each write in a folder of its own under it, one `<table>/<n>.parquet` per table. A write empties the subscriber's folder before it stages, and deletes its own when it ends; nothing else under `base_path` is touched.
 
 parameter
 
@@ -70,4 +70,14 @@ parameter
 
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)).
+Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)): keyword arguments of `pymysql.connect`, named as they are, without a prefix (`connect_timeout`, `read_timeout`, `write_timeout`, `ssl`, ...).
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

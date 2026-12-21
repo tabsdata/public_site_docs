@@ -55,3 +55,13 @@ parameter
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
 Optional pymysql connection keywords (`ssl_ca`, `ssl_cert`, `ssl_key`, `ssl_disabled`, `charset`, `connect_timeout`, ...) every connection the stream opens takes: the catalog engine, the binlog reader, the initial load and the server checks alike. A bare `mysql://` URI connects through pymysql here, the stream's driver; an explicit `+driver` is honoured for the catalog engine.
+
+## Methods
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

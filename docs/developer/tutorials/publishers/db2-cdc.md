@@ -64,7 +64,7 @@ tdk fn register --coll sales_cdc --path read_sales_changes.py::read_sales_change
 
 `batch_max_secs=120` hands the captured changes to the function at least every two minutes. `batch_max_rows` and `batch_max_bytes` make a batch due sooner once that many changes or bytes are waiting, but never sooner than `batch_min_secs`, which is at least 60 seconds. See [Batch parameters](https://docs.tabsdata.com/developer/guide/functions/stream-publishers#batch-parameters).
 
-The `src_cfg` buffer settings, such as `tabsdata.cdc.buffer.max_rows`, only decide when the worker writes the changes it holds in memory to a file. They do not make a batch due. See [`src_cfg`](https://docs.tabsdata.com/developer/guide/connectors/db2-cdc#src_cfg) on the Db2 CDC page for every accepted key.
+The `src_cfg` buffer settings, such as `tabsdata.cdc.buffer.max_rows`, only decide when the worker writes the changes it holds in memory to a file. They do not make a batch due. See [`src_cfg`](https://docs.tabsdata.com/developer/guide/sources/db2-cdc#stream-publisher-parameters) on the Db2 CDC page for every accepted key.
 
 ```python
 source=Db2CdcStreamSrc(

@@ -10,9 +10,11 @@ Unset a session setting
 tdkserver unset \
   --instance \
   --provider \
-  --kubeconfig \
   --context \
+  --kubeconfig \
   --namespace \
+  --application \
+  --connection \
   --save \
   --details \
   --autoconfirm \
@@ -25,9 +27,11 @@ tdkserver unset \
 | --- | --- | --- | --- |
 | `--instance` | flag | Optional |  |
 | `--provider` | flag | Optional |  |
-| `--kubeconfig` | flag | Optional |  |
-| `--context` | flag | Optional |  |
-| `--namespace` | flag | Optional |  |
+| `--context` | flag | Optional | Forget the value set for --context. Applies to: eks, aks, gke. |
+| `--kubeconfig` | flag | Optional | Forget the value set for --kubeconfig. Applies to: eks, aks, gke. |
+| `--namespace` | flag | Optional | Forget the value set for --namespace. Applies to: eks, aks, gke. |
+| `--application` | flag | Optional | Forget the value set for --application. Applies to: snowapp. |
+| `--connection` | flag | Optional | Forget the value set for --connection. Applies to: snowapp. |
 | `--save` | flag | Optional |  |
 | `--details` | flag | Optional |  |
 | `--autoconfirm` | flag | Optional |  |

@@ -1,6 +1,6 @@
 # GCSLocation
 
-> GCS staging area for `BigQueryDest`.
+> GCS staging area for `BigQuerySrc` and `BigQueryDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-bigquery
 
@@ -17,11 +17,11 @@ class GCSLocation(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-bigquery)
 
-**Categories:** destination
+**Categories:** destination, source
 
-GCS staging area for [`BigQueryDest`](https://docs.tabsdata.com/api/category/connectors/destination/bigquerydest).
+GCS staging area for [`BigQuerySrc`](https://docs.tabsdata.com/api/category/connectors/source/bigquerysrc) and [`BigQueryDest`](https://docs.tabsdata.com/api/category/connectors/destination/bigquerydest).
 
-The plugin writes parquet here, then runs a `load_table_from_uri` load job against BigQuery referencing the object.
+The destination writes parquet here, then runs a `load_table_from_uri` load job against BigQuery referencing the object. The source has BigQuery export each query's result here with `EXPORT DATA`, then reads it.
 
 ## Parameters
 

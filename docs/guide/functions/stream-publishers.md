@@ -12,10 +12,10 @@ These sources work with `@stream_publisher`:
 
 | Source | Reads | Page |
 | --- | --- | --- |
-| `PostgresCdcStreamSrc` | Postgres changes, from the WAL | [Postgres CDC](https://docs.tabsdata.com/guide/connectors/postgres-cdc) |
-| `MySQLCdcStreamSrc` | MySQL changes, from the binlog | [MySQL CDC](https://docs.tabsdata.com/guide/connectors/mysql-cdc) |
-| `Db2CdcStreamSrc` | Db2 changes, from the SQL Replication CD tables | [Db2 CDC](https://docs.tabsdata.com/guide/connectors/db2-cdc) |
-| `KafkaStreamSrc` | Messages from Kafka topics | [Kafka](https://docs.tabsdata.com/guide/connectors/kafka) |
+| `PostgresCdcStreamSrc` | Postgres changes, from the WAL | [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc) |
+| `MySQLCdcStreamSrc` | MySQL changes, from the binlog | [MySQL CDC](https://docs.tabsdata.com/guide/sources/mysql-cdc) |
+| `Db2CdcStreamSrc` | Db2 changes, from the SQL Replication CD tables | [Db2 CDC](https://docs.tabsdata.com/guide/sources/db2-cdc) |
+| `KafkaStreamSrc` | Messages from Kafka topics | [Kafka](https://docs.tabsdata.com/guide/sources/kafka) |
 
 All of them use the batch parameters described on this page.
 

@@ -25,7 +25,7 @@ Bases: [Conn](https://docs.tabsdata.com/api/category/spi/spi/conn)
 
 ClickHouse connection.
 
-Registered on a collection; the runtime resolves it and hands it to the plugin at run time. Each string field accepts a plain string or a [`Secret`](https://docs.tabsdata.com/api/category/connectors/credentials/secret); the plugin reads parsed values through the `_host` / `_port` / `_database` / `_secure` getters.
+Registered on a collection; the runtime resolves it and hands it to the plugin at run time. Each string field accepts a plain string or a [`Secret`](https://docs.tabsdata.com/api/category/connectors/credentials/secret).
 
 ## Parameters
 
@@ -51,7 +51,7 @@ parameter
 
 `staging`[CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-clickhouse)
 
-A `CloudLocation` (`S3Location` / `AzBlobLocation` / `GCSLocation`) where parquet is staged before ingest. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, one `<transaction id>_<n>.parquet` per table, and empties that folder before and after every load; nothing else under `base_path` is touched.
+A `CloudLocation` (`S3Location` / `AzBlobLocation` / `GCSLocation`) where parquet is staged before ingest. Each subscriber stages in a folder of its own, `<base_path>/<function id>/`, and each write in a folder of its own under it, one `<transaction id>_<n>.parquet` per table. A write empties the subscriber's folder before it stages, and deletes its own when it ends; nothing else under `base_path` is touched.
 
 parameter
 
@@ -75,4 +75,26 @@ parameter
 
 `conn_cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)).
+Optional connector-config dict (see [`CfgSpec`](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec)). A key is forwarded, without its prefix, to the library the prefix names: `clickhouse_connect.<name>` is a keyword of `clickhouse_connect.get_client` (`connect_timeout`, `send_receive_timeout`, `settings`, `verify`, `ca_cert`, `https_proxy`, ...). A key with any other prefix, or one the connector sets itself (from the fields above), is refused.
+
+## Methods
+
+method
+
+`validate`
+
+```python
+def validate()
+```
+
+Field validation: every `conn_cfg` key names a setting the connector does not set itself.
+
+Called by the framework; raises [`ClickHouseValidateException`](https://docs.tabsdata.com/api/category/errors/error/clickhousevalidateexception).
+
+method
+
+`endpoints`
+
+```python
+def endpoints() -> set[str]
+```

@@ -26,4 +26,4 @@ Step 3Use you AI Agent for building Tabsdata Workflows
 
 Once your session is logged in, your agents are able to connect to Tabsdata through the CLI.
 
-Next: [Run Your First Data Integration](https://docs.tabsdata.com/guide/run-your-first-data-integration)
+Next: [Run Your First Data Flow](https://docs.tabsdata.com/guide/run-your-first-data-flow)

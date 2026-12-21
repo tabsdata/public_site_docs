@@ -155,4 +155,4 @@ def validate()
 
 Cross-field validation: `tables` is non-empty, `merge_cfg` and `if_table_exists="merge"` require each other, a list of configs lines up with `tables`, `watermark_column` is not a replace's to name, the `dest_cfg` values are ones the destination takes, and the disposition and policy form a combination the destination offers.
 
-Called by the framework; raises `RedshiftValidateException`.
+Called by the framework; raises [`RedshiftValidateException`](https://docs.tabsdata.com/api/category/errors/error/redshiftvalidateexception).

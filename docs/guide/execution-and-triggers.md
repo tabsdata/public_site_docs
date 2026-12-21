@@ -72,7 +72,7 @@ Default behavior
 When `trigger_by` is omitted, the behavior depends on the kind of function:
 
 -   **Publishers** have no trigger by default, so the publisher can only be triggered manually.
--   **Transformers** and **subscribers** are triggered by a commit to any of their input tables. To trigger on a different set of tables, define `trigger_by` with a non-empty array.
+-   **Transformers** and **subscribers** are triggered by a commit to any of their input tables. A transformer is not triggered by the tables it writes. To trigger on a different set of tables, define `trigger_by` with a non-empty array.
 
 transformer.pyNot defined
 

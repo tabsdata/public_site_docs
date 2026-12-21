@@ -8,7 +8,7 @@ A Tabsdata **Function** is Tabsdata's operational unit of work and defines a sin
 
 Tabsdata Functions build on the familiar model of a regular Python function, where data comes in through a parameter, the function performs work on that parameter, and the result is returned through the return statement.
 
-Tabsdata extends this model to data integration by abstracting data sources and destinations into the simple parameters and return statement of a Python function.
+Tabsdata extends this model to data flows by abstracting data sources and destinations into the simple parameters and return statement of a Python function.
 
 Users define their inputs, which can be a SQL query against a database, a file in object storage, or a Tabsdata Table. They then define where they want the output data to be written, whether that is a database table, a file in object storage, or another Tabsdata Table.
 
@@ -91,7 +91,7 @@ For ranges with a defined size, if a requested version does not exist or has no 
 
 Ranges without a defined size, such as those starting with `INITIAL`, generally omit `None` values and only include existing versions containing data. An exception occurs when a Table has only a single commit containing `None`, in which case the returned list contains `[None]`. If no versions exist, an empty list (`[]`) is returned.
 
-The special reference `@NEW` returns all versions committed since the Function's previous run, and every version of the Table on the Function's first run. If no new versions have been committed, Tabsdata returns an empty list (`[]`).
+The special reference `@NEW` returns every version after the newest one the Function's previous run received, and every version of the Table on the Function's first run. If no new versions have been committed, Tabsdata returns an empty list (`[]`).
 
 | Table reference | Table state | Function input |
 | --- | --- | --- |
@@ -156,9 +156,11 @@ In each case, `None` indicates that data is not available for the requested Tabl
 
 **`@NEW`**
 
-Transformers and Subscribers can use `@NEW` to request all Table versions committed since the Function's previous run. On the Function's first run, `@NEW` is every version the Table has; see [Registering Functions in a pipeline](#registering-functions-in-a-pipeline).
+Transformers and Subscribers can use `@NEW` to request every Table version after the newest one the Function's previous run received. On the Function's first run, `@NEW` is every version the Table has; see [Registering Functions in a pipeline](#registering-functions-in-a-pipeline).
 
 If no new versions have been committed, Tabsdata passes an empty list (`[]`) instead of `None`.
+
+Each version goes to exactly one run. A recovered run keeps the versions it was planned with. The versions of a cancelled run go to the Function's next run. A version written in the same execution plan also goes to the next run, unless the Function that writes the Table runs before this Function through triggers. See [Version Resolution](https://docs.tabsdata.com/developer/guide/execution/version-resolution).
 
 **Leaving out older versions and capping a run**
 

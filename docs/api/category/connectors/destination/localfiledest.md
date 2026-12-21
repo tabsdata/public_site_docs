@@ -59,4 +59,4 @@ def validate()
 
 Cross-field validation of `format_cfg` (dest side).
 
-Called by the framework; raises `LocalFileValidateException` on failure.
+Called by the framework; raises [`LocalFileValidateException`](https://docs.tabsdata.com/api/category/errors/error/localfilevalidateexception) on failure.

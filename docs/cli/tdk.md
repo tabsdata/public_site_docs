@@ -9,8 +9,8 @@ Source: https://docs.tabsdata.com/cli/tdk/
 | Group | Commands |
 | --- | --- |
 | [Auth](https://docs.tabsdata.com/cli/tdk/auth/) | `add-cert`, `delete-cert`, `info`, `password-change`, `service-token-create`, `service-token-list`, `service-token-revoke` |
-| [Projects](https://docs.tabsdata.com/cli/tdk/project/) | `create`, `delete`, `get`, `graph`, `list`, `secrets`, `tag-delete`, `tag-keys`, `tag-list`, `tag-set`, `tag-values`, `topology-list`, `update` |
-| [Collections](https://docs.tabsdata.com/cli/tdk/collection/) | `create`, `delete`, `get`, `list`, `tag-delete`, `tag-list`, `tag-set`, `update` |
+| [Projects](https://docs.tabsdata.com/cli/tdk/project/) | `create`, `delete`, `disable`, `enable`, `get`, `graph`, `list`, `rewind`, `secrets`, `tag-delete`, `tag-keys`, `tag-list`, `tag-set`, `tag-values`, `topology-list`, `update` |
+| [Collections](https://docs.tabsdata.com/cli/tdk/collection/) | `create`, `delete`, `disable`, `enable`, `get`, `list`, `tag-delete`, `tag-list`, `tag-set`, `update` |
 | [Groups](https://docs.tabsdata.com/cli/tdk/group/) | `create`, `delete`, `get`, `list`, `tag-delete`, `tag-list`, `tag-set`, `update` |
 | [Connections](https://docs.tabsdata.com/cli/tdk/connection/) | `check`, `entities`, `get`, `list`, `refresh`, `sample`, `template`, `types`, `validate` |
 | [Functions](https://docs.tabsdata.com/cli/tdk/fn/) | `bundle`, `check`, `delete`, `disable`, `enable`, `get`, `list`, `patch`, `patches`, `register`, `tag-delete`, `tag-list`, `tag-set`, `trigger`, `update` |
@@ -28,6 +28,7 @@ Source: https://docs.tabsdata.com/cli/tdk/
 | [Info](https://docs.tabsdata.com/cli/tdk/info/) | `license`, `release-notes`, `third-party` |
 | [ai](https://docs.tabsdata.com/cli/tdk/ai/) | `agents-install`, `agents-status`, `agents-uninstall`, `load-skill` |
 | [docs](https://docs.tabsdata.com/cli/tdk/docs/) | `list`, `search`, `show` |
+| [snow](https://docs.tabsdata.com/cli/tdk/snow/) | `login` |
 
 ## Standalone commands
 
@@ -35,10 +36,11 @@ Source: https://docs.tabsdata.com/cli/tdk/
 | --- | --- |
 | [`about`](https://docs.tabsdata.com/cli/tdk/about) | Show build metadata and system information |
 | [`doctor`](https://docs.tabsdata.com/cli/tdk/doctor) | Check that this machine is ready to develop and register functions. |
+| [`endpoints`](https://docs.tabsdata.com/cli/tdk/endpoints) | List the network endpoints of the instance, of the projects you can view |
 | [`login`](https://docs.tabsdata.com/cli/tdk/login) | Login to the Tabsdata Server |
 | [`logout`](https://docs.tabsdata.com/cli/tdk/logout) | Logout from the Tabsdata Server: the login stored here always goes; the |
 | [`set`](https://docs.tabsdata.com/cli/tdk/set) | Give a setting a value. |
 | [`settings`](https://docs.tabsdata.com/cli/tdk/settings) | Show the current settings: the global ones, and the pinned project and |
 | [`shell`](https://docs.tabsdata.com/cli/tdk/shell) | Start an interactive shell session |
-| [`status`](https://docs.tabsdata.com/cli/tdk/status) | Check the status of the server |
+| [`status`](https://docs.tabsdata.com/cli/tdk/status) | Show the connection, server health and runtime |
 | [`unset`](https://docs.tabsdata.com/cli/tdk/unset) | Drop a setting back to its default. |

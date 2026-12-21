@@ -2,7 +2,7 @@
 
 Source: https://docs.tabsdata.com/developer/guide/tables
 
-Tables are a unique feature of Tabsdata. Unlike other data integration tools that discard intermediate data after execution, Tabsdata stores the data produced by functions in persistent, versioned Tables.
+Tables are a unique feature of Tabsdata. Unlike other data flow tools that discard intermediate data after execution, Tabsdata stores the data produced by functions in persistent, versioned Tables.
 
 Tables make it easier to monitor and debug workflows, inspect data from previous executions, track schema changes over time, and understand how data moves through a Project.
 
@@ -173,7 +173,7 @@ The version can be used to select a specific version or set of versions of the T
 -   A specific version ID selects that version.
 -   Comma-separated version IDs select multiple versions.
 -   `a..b` selects a range of versions.
--   `NEW` selects every version committed since the Function's previous run, oldest first, as a list. On the Function's first run, it selects every version the Table has. It includes versions committed with `None`, which read as the previous data. It is an empty list when no version was committed. See [Registering Functions in a pipeline](https://docs.tabsdata.com/developer/guide/functions/#registering-functions-in-a-pipeline).
+-   `NEW` selects every version after the newest one the Function's previous run received, oldest first, as a list. On the Function's first run, it selects every version the Table has. It includes versions committed with `None`, which read as the previous data. It is an empty list when no version was committed. See [Registering Functions in a pipeline](https://docs.tabsdata.com/developer/guide/functions/#registering-functions-in-a-pipeline).
 -   `NEW:M` selects the oldest `M` of those versions. The rest wait, in order, for the Function's next run.
 -   `<id>..NEW` and `INITIAL~N..NEW` leave out the versions older than the version `<id>`, or the Table's first `N` versions. Either takes `:M` too. The start is a version ID or `INITIAL`, never `HEAD`, so it does not move as new versions are committed.
 
@@ -196,7 +196,7 @@ The version can be used to select a specific version or set of versions of the T
 
 If no version is specified, the Function reads from `HEAD`.
 
-`HEAD` is resolved when the execution plan starts. A Table the same plan writes, but not upstream of the Function's triggers, resolves to its version from before the plan; `HEAD^`, `HEAD~N` and ranges shift back the same way. See [Table Commit Triggers](https://docs.tabsdata.com/developer/guide/triggers/table-commit#table-commit-triggers-and-dependency-configuration).
+Versions are resolved when the execution plan is created. When the same plan writes a Table, a Function reads the plan's version only if the Function that writes the Table runs before it through triggers. Otherwise the Function reads the Table as it was before the plan. A Function always reads its own output Tables this way. The rule holds for every reference: `HEAD`, `HEAD~N`, `INITIAL`, lists, ranges and `NEW`. A version passed over this way reaches the Function's next run through `NEW`. See [Version Resolution](https://docs.tabsdata.com/developer/guide/execution/version-resolution).
 
 Each version is delivered once to each Function reading the Table at `NEW`: a recovered run keeps the versions it read, and the versions of a cancelled run go to the Function's next run.
 

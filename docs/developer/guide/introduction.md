@@ -4,7 +4,7 @@ Source: https://docs.tabsdata.com/developer/guide/introduction
 
 _Video: Leads data pipeline animation_
 
-Tabsdata is an open-source, distributed, horizontally scalable data integration platform that allows users to turn their Python functions into automated workflows that move and transform data between a variety of different systems.
+Tabsdata is an open-source, distributed, horizontally scalable agentic data flow platform that allows users to turn their Python functions into automated workflows that move and transform data between a variety of different systems.
 
 Built atop [Kubernetes](https://kubernetes.io/) and the [Polars](https://pola.rs/) DataFrame API, Tabsdata can be deployed on almost any machine that runs Python, requires no admin permissions or Docker dependency, and allows users to move and transform tabular data through an expression-based Pythonic interface.
 
@@ -27,7 +27,7 @@ See [Architecture Overview](https://docs.tabsdata.com/developer/guide/architectu
 ## Next steps
 
 1.  [Install Tabsdata](https://docs.tabsdata.com/developer/guide/install) -- get the server running locally.
-2.  [Run Your First Data Integration](https://docs.tabsdata.com/developer/guide/run-your-first-data-integration) -- build a working flow end to end.
+2.  [Run Your First Data Flow](https://docs.tabsdata.com/developer/guide/run-your-first-data-flow) -- build a working flow end to end.
 
 ## LLM-friendly formats
 

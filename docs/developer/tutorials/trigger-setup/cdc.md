@@ -96,4 +96,4 @@ PostgreSQL logical replication is slot-based, so `PostgresCdcStreamSrc` takes fi
 
 [Trigger off a Kafka Stream](https://docs.tabsdata.com/developer/tutorials/trigger-setup/kafka) covers the fourth stream source, which uses the same batch parameters against a topic.
 
-See [Stream Triggers](https://docs.tabsdata.com/developer/guide/triggers/stream) for how a batch becomes a run, and [MySQL CDC](https://docs.tabsdata.com/developer/guide/connectors/mysql-cdc) for every option of the source.
+See [Stream Triggers](https://docs.tabsdata.com/developer/guide/triggers/stream) for how a batch becomes a run, and [MySQL CDC](https://docs.tabsdata.com/developer/guide/sources/mysql-cdc) for every option of the source.

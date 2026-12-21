@@ -1,6 +1,6 @@
 # S3Location
 
-> S3 staging area for `ClickHouseDest`.
+> S3 staging area for `ClickHouseSrc` and `ClickHouseDest`.
 
 Source: https://docs.tabsdata.com/api/category/connectors/destination/s3location-clickhouse
 
@@ -18,11 +18,11 @@ class S3Location(
 
 Bases: [CloudLocation](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-clickhouse)
 
-**Categories:** destination
+**Categories:** destination, source
 
-S3 staging area for [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
+S3 staging area for [`ClickHouseSrc`](https://docs.tabsdata.com/api/category/connectors/source/clickhousesrc) and [`ClickHouseDest`](https://docs.tabsdata.com/api/category/connectors/destination/clickhousedest).
 
-The plugin lands parquet in this bucket, then references the object via ClickHouse's `s3()` table function to ingest it.
+The destination lands parquet in this bucket, then references the object via ClickHouse's `s3()` table function to ingest it. The source has ClickHouse write each query's result into the bucket through the same table function, then reads it.
 
 ## Parameters
 
@@ -54,4 +54,4 @@ parameter
 
 `cfg`[CfgSpec](https://docs.tabsdata.com/api/module/tabsdatak-conn-common-types#tabsdatak.conn.common.types.CfgSpec) | None ([dict](https://docs.python.org/3/library/stdtypes.html#dict) | None)
 
-Optional config dict; its `obstore.*` keys configure the store parquet is staged through. `obstore.endpoint` (an S3-compatible service) also becomes the address ClickHouse reads the staged file from, path-style unless `obstore.virtual_hosted_style_request` is true.
+Optional config dict; its `obstore.*` keys configure the store parquet is staged through. `obstore.endpoint` (an S3-compatible service) also becomes the address ClickHouse reads and writes the staged file at, path-style unless `obstore.virtual_hosted_style_request` is true.

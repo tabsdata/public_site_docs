@@ -12,8 +12,8 @@ class CloudLocation
 
 Bases: `DescriptorBase`, [ABC](https://docs.python.org/3/library/abc.html#abc.ABC)
 
-**Categories:** destination
+**Categories:** destination, source
 
 Abstract base for a StarRocks `staging` cloud location.
 
-Concrete forms are `S3Location` / `AzBlobLocation` / `GCSLocation`; set one as `StarRocksDestConn.staging`.
+Concrete forms are `S3Location` / `AzBlobLocation` / `GCSLocation`; set one as `StarRocksSrcConn.staging` or `StarRocksDestConn.staging`.

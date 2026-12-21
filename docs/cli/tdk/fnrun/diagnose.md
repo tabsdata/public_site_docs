@@ -6,7 +6,7 @@ Source: https://docs.tabsdata.com/cli/tdk/fnrun/diagnose
 
 Diagnose why a function run did not succeed: its repair handles, the
 
-error signature of its latest worker's log and, when it is on hold, the failed runs that block it. Exits 0 whenever the diagnosis is produced; a function run that is not found exits 5.
+error signature of its latest worker's log, the history of its function (its last success and whether the code changed since) and, when it is on hold, the failed runs that block it. A run canceled after it failed is diagnosed too. Exits 0 whenever the diagnosis is produced; a function run that is not found exits 5.
 
 ```bash
 tdk fnrun diagnose \

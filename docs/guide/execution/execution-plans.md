@@ -12,7 +12,7 @@ Tabsdata Functions are self describing, allowing Tabsdata to infer a Function's 
 
 In other systems, DAG nodes need to be manually wired together, with explicit declaration of what data one node passes to the other.
 
-In Tabsdata, Functions never directly pass data to other Functions. Instead, Functions write tabular data into Tables and other Functions use those tables as input. When a Table gets new data, all functions that use it as input get triggered.
+In Tabsdata, Functions never directly pass data to other Functions. Instead, Functions write tabular data into Tables and other Functions use those tables as input. When a Table gets new data, every Function triggered by that Table runs. By default, a Function is triggered by every Table it reads, except the Tables it writes. See [Version Resolution](https://docs.tabsdata.com/guide/execution/version-resolution) for the Table versions each Function reads.
 
 tip
 

@@ -6,18 +6,23 @@ Source: https://docs.tabsdata.com/api/module/tabsdatak-conn-starrocks
 
 |  |  |
 | --- | --- |
-| [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-starrocks) | Azure Blob staging area for `StarRocksDest`. |
+| [`AzBlobLocation`](https://docs.tabsdata.com/api/category/connectors/destination/azbloblocation-starrocks) | Azure Blob staging area for `StarRocksSrc` and `StarRocksDest`. |
 | [`CloudLocation`](https://docs.tabsdata.com/api/category/connectors/destination/cloudlocation-starrocks) | Abstract base for a StarRocks `staging` cloud location. |
 | [`CredentialsSpec`](#tabsdatak.conn.starrocks.CredentialsSpec) | The credential type for StarRocks connections: `UserPassword` (user + password). |
 | [`DatabaseSpec`](#tabsdatak.conn.starrocks.DatabaseSpec) |  |
 | [`DestCfgKey`](#tabsdatak.conn.starrocks.DestCfgKey) |  |
 | [`DestCfgSpec`](#tabsdatak.conn.starrocks.DestCfgSpec) |  |
-| [`GCSLocation`](https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-starrocks) | GCS staging area for `StarRocksDest`. |
+| [`GCSLocation`](https://docs.tabsdata.com/api/category/connectors/destination/gcslocation-starrocks) | GCS staging area for `StarRocksSrc` and `StarRocksDest`. |
 | [`IfTableExistsSpec`](#tabsdatak.conn.starrocks.IfTableExistsSpec) |  |
-| [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-starrocks) | S3 staging area for `StarRocksDest`. |
+| [`QueriesSpec`](#tabsdatak.conn.starrocks.QueriesSpec) |  |
+| [`S3Location`](https://docs.tabsdata.com/api/category/connectors/destination/s3location-starrocks) | S3 staging area for `StarRocksSrc` and `StarRocksDest`. |
 | [`SchemaEvolutionSpec`](#tabsdatak.conn.starrocks.SchemaEvolutionSpec) |  |
+| [`SrcCfgKey`](#tabsdatak.conn.starrocks.SrcCfgKey) |  |
+| [`SrcCfgSpec`](#tabsdatak.conn.starrocks.SrcCfgSpec) |  |
 | [`StarRocksDest`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdest) | StarRocks destination for `@subscriber` -- one output slot per table. |
 | [`StarRocksDestConn`](https://docs.tabsdata.com/api/category/connectors/destination/starrocksdestconn) | StarRocks connection. |
+| [`StarRocksSrc`](https://docs.tabsdata.com/api/category/connectors/source/starrockssrc) | StarRocks source for `@publisher` -- one output slot per query. |
+| [`StarRocksSrcConn`](https://docs.tabsdata.com/api/category/connectors/source/starrockssrcconn) | StarRocks connection used by `StarRocksSrc`. |
 | [`StarRocksTableNameSpec`](#tabsdatak.conn.starrocks.StarRocksTableNameSpec) |  |
 | [`StarRocksTableNamesSpec`](#tabsdatak.conn.starrocks.StarRocksTableNamesSpec) | A list of StarRocks table names (see `StarRocksTableNameSpec`), each at most once: names that differ only in quoting, or in the case of an unquoted part (unchanged, as StarRocks table names are case-sensitive), are the same table. |
 
@@ -87,12 +92,48 @@ IfTableExistsSpec: Literal['append', 'replace']
 
 * * *
 
+## QueriesSpec
+
+type\_alias
+
+```python
+QueriesSpec: list[str]
+```
+
+* * *
+
 ## SchemaEvolutionSpec
 
 type\_alias
 
 ```python
 SchemaEvolutionSpec: Literal['strict', 'update']
+```
+
+* * *
+
+## SrcCfgKey
+
+type\_alias
+
+```python
+SrcCfgKey: Literal['starrocks.logging_level', 'tabsdata.src_metadata.drop']
+```
+
+* * *
+
+## SrcCfgSpec
+
+type\_alias
+
+```python
+SrcCfgSpec: Mapping[SrcCfgKey, Any]
+```
+
+**Resolved type:**
+
+```python
+Mapping[Literal['starrocks.logging_level', 'tabsdata.src_metadata.drop'], Any]
 ```
 
 * * *
