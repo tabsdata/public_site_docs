@@ -206,15 +206,29 @@ A version whose run is cancelled counts for no reference. `HEAD` falls back to t
 
 Cancelling a run also cancels every unfinished run that read its versions, and every later run of the same Function, including the runs writing the Table's later versions. A version is therefore always the Table's newest when it is cancelled, and the versions before it keep their positions.
 
-Try the references on an example Table. Run a reference to see what it reads, add versions, and click a version to cancel it:
+Pick a reference to see which versions of an example Table it reads:
 
-persons@NEW:2
+persons@HEAD
 
-`[dv-3, dv-4]`The oldest two versions the function has not read yet. The rest wait for the next run.Consumes up to dv-4.
+dv-1INITIAL
 
--   run 1: NEW -> \[dv-1, dv-2\]
+dv-2
 
-read by the next runconsumedbefore the startcancelled (click a version)
+dv-3
+
+dv-4
+
+dv-5
+
+dv-6
+
+dv-7
+
+dv-8
+
+dv-9HEAD
+
+`dv-9`
 
 Tables can also be referenced across Collections within the same Project. Tables in another Project cannot be referenced.
 
