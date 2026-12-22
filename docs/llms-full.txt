@@ -26207,7 +26207,7 @@ Criteria select the rows that the `Filter`, `Select`, and `Fail` operators act o
 | `Summary()` | Writes a summary with one row per classifier, holding its verdict counts or bin counts, to a Table named `<table>_dq_summary`, or to `table`. |
 | `Filter(criteria)` | Removes the selected rows. They are discarded, or written to `to_table`. |
 | `Select(criteria, to_table)` | Copies the selected rows to `to_table`, leaving the Table unchanged. |
-| `Fail(criteria, threshold)` | Fails the Transaction when the number of selected rows reaches the threshold. |
+| `Fail(criteria, threshold)` | Fails the Transaction when the selected rows are more than the threshold (`AnyFailed`, `NotInBins`) or fewer than it (`AllOk`, `InBins`). |
 
 `Filter` and `Select` take `include_quality_columns` to choose which verdict columns are carried into `to_table`: `"none"` (the default), `"criteria"`, or `"all"`. The checked Table never carries them.
 
@@ -26218,12 +26218,13 @@ Criteria select the rows that the `Filter`, `Select`, and `Fail` operators act o
 ```python
 from tabsdatak.dataquality import AnyFailed, Fail, PercentThreshold, RowCountThreshold
 
-# fails as soon as one row fails a rule
-Fail(criteria=AnyFailed(), threshold=RowCountThreshold(1))
-
-# fails when a twentieth of the table fails a rule
+# fails if any row fails a rule
+Fail(criteria=AnyFailed(), threshold=RowCountThreshold(0))
+# fails if more than 5% of the rows fail a rule
 Fail(criteria=AnyFailed(), threshold=PercentThreshold(5))
 ```
+
+With `AnyFailed` and `NotInBins` the threshold is the most rows allowed. With `AllOk` and `InBins` it is the fewest required: `Fail(AllOk(), PercentThreshold(95))` fails if fewer than 95% of the rows pass. Exactly the threshold passes.
 
 A failed Transaction commits none of its Tables.
 
@@ -26250,7 +26251,7 @@ DataQuality(
     ],
     operators=[
         # fails the transaction on a missing key
-        Fail(criteria=AnyFailed(tags=["critical"]), threshold=RowCountThreshold(1)),
+        Fail(criteria=AnyFailed(tags=["critical"]), threshold=RowCountThreshold(0)),
         # moves rows with a malformed email aside without failing
         Filter(AnyFailed(tags=["cleanup"]), to_table="customers_bad_email"),
     ],
