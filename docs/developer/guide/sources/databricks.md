@@ -6,13 +6,6 @@ Source: https://docs.tabsdata.com/developer/guide/sources/databricks
 
 The `DatabricksSrc` connector can be used by a publisher function to read data from Databricks into a Tabsdata table.
 
-For each query, the connection's SQL warehouse runs `INSERT OVERWRITE DIRECTORY '/Volumes/...' USING PARQUET <query>`. It writes the result as Parquet files into the connection's volume. Tabsdata then reads the files:
-
-| Connection | Volume | How Tabsdata reads the files |
-| --- | --- | --- |
-| Without `staging` | Managed or external | Through the workspace's Files API. The files are downloaded to the function's working directory, which must have room for them. |
-| With `staging` | External, over the `staging` location | In the bucket or container, with the location's own credentials. The files are not downloaded whole. They do not go through the workspace. |
-
 publish\_orders.py
 
 ```python
@@ -92,8 +85,6 @@ spec:
 -   optional
     
 -   required
-    
--   optional
     
 -   optional
     
@@ -354,14 +345,6 @@ It requires `catalog` (`DATABRICKS_2`).
 
 parameter
 
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions.
-
-Tabsdata checks that it is a list of valid regular expressions, but it has no effect yet. Leave it out.
-
-parameter
-
 `conn_cfg`dictoptional
 
 Optional settings of the Databricks libraries.
@@ -435,6 +418,13 @@ parameter
 `True` leaves the `@td.sql.query` and `@td.sql.initial_values` columns off (see [Query results](#query-results)).
 
 ### Publisher Read Behavior
+
+For each query, the connection's SQL warehouse runs `INSERT OVERWRITE DIRECTORY '/Volumes/...' USING PARQUET <query>`. It writes the result as Parquet files into the connection's volume. Tabsdata then reads the files:
+
+| Connection | Volume | How Tabsdata reads the files |
+| --- | --- | --- |
+| Without `staging` | Managed or external | Through the workspace's Files API. The files are downloaded to the function's working directory, which must have room for them. |
+| With `staging` | External, over the `staging` location | In the bucket or container, with the location's own credentials. The files are not downloaded whole. They do not go through the workspace. |
 
 #### Queries
 

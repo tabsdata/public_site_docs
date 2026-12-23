@@ -4,9 +4,7 @@
 
 Source: https://docs.tabsdata.com/developer/guide/sources/postgres-cdc
 
-The Postgres CDC connector lets Tabsdata capture the changes made to Postgres tables (inserts, updates, deletes and truncates) as they are committed and publish them into Tabsdata tables.
-
-The `PostgresCdcStreamSrc` connector can be used by a [stream publisher](https://docs.tabsdata.com/developer/guide/functions/stream-publishers) function to follow the Postgres write-ahead log (WAL) through a logical replication slot. The stream publisher writes every captured change into a Tabsdata table.
+The `PostgresCdcStreamSrc` connector can be used by a [stream publisher](https://docs.tabsdata.com/developer/guide/functions/stream-publishers) function to capture the changes committed to Postgres tables (inserts, updates, deletes and truncates) into Tabsdata tables.
 
 stream\_orders\_changes.py
 
@@ -28,10 +26,6 @@ from tabsdatak.tableframe.functions import concat
 def stream_orders_changes(orders: TableFramesSpec) -> TableFrameSpec:
     return concat(orders)
 ```
-
-Unlike `PostgresSrc`, which runs queries on a trigger, a CDC source runs continuously. Registering the stream publisher starts a long-lived worker that keeps reading the WAL until the function is disabled or deleted.
-
-With `start_from="full"`, the stream starts with a full load. It takes a consistent snapshot of the tracked tables. It then switches to change capture from the exact point of that snapshot, with no gaps and no duplicates. The full load and the change capture are one stream publisher. There is nothing to reconcile between them.
 
 ## Prerequisites
 
@@ -483,9 +477,9 @@ def stream_orders_changes(orders: TableFramesSpec) -> TableFrameSpec:
 
 ### Stream Publisher Read Behavior
 
-A stream publisher differs from a regular publisher in two ways:
+The stream follows the Postgres write-ahead log (WAL) through a logical replication slot. Unlike `PostgresSrc`, which runs queries on a trigger, a CDC source runs continuously. A stream publisher differs from a regular publisher in two ways:
 
--   It has no trigger. Registering it starts the stream worker, which runs until the function is disabled or deleted.
+-   It has no trigger. Registering it starts the stream worker, which keeps reading the WAL until the function is disabled or deleted.
 -   Each element of `tables` is one function parameter. Each parameter receives a list of frames: the changes captured for that table since the previous batch. Fold them with `concat`.
 
 A table with no changes in the batch receives one empty frame, with the columns of the last batch that had data. Before any batch has had data for the table, it receives an empty list. `concat` of an empty list returns `None`.
@@ -546,7 +540,7 @@ def stream_orders_changes(orders: TableFramesSpec) -> TableFrameSpec:
 
 #### Full load
 
-With `start_from="full"`, the stream first emits every row of each tracked table. It then captures the changes from the exact WAL position of that snapshot. The snapshot is consistent across all the tracked tables. No change is missed or repeated between the snapshot and the change capture.
+With `start_from="full"`, the stream first emits every row of each tracked table. It then captures the changes from the exact WAL position of that snapshot. The snapshot is consistent across all the tracked tables. No change is missed or repeated between the snapshot and the change capture. The full load and the change capture are one stream publisher. There is nothing to reconcile between them.
 
 -   Each table's snapshot is preceded by one `LOAD` row (`@td.cdc.meta.op = "l"`). Its rows arrive as inserts. A `LOAD` row tells the consumer to empty its copy of the table before applying the rows that follow.
 -   No table is locked. The tables are read in one `REPEATABLE READ` transaction, from the snapshot Postgres exports when it creates a replication slot.

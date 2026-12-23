@@ -96,7 +96,7 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 - [Oracle](https://docs.tabsdata.com/guide/sources/oracle): Reference for the Tabsdata Oracle connector.
 - [Postgres](https://docs.tabsdata.com/guide/sources/postgres): Reference for the Tabsdata Postgres connector.
 - [Postgres CDC](https://docs.tabsdata.com/guide/sources/postgres-cdc): Reference for the Tabsdata Postgres CDC stream source: prerequisites, the full load, change rows, and the connection.
-- [Salesforce](https://docs.tabsdata.com/guide/sources/salesforce): Reference for the Tabsdata Salesforce connectors: SOQL queries, reports, and the shared connection.
+- [Salesforce](https://docs.tabsdata.com/guide/sources/salesforce): Reference for the Tabsdata Salesforce connectors: SOQL queries, reports, and the connection.
 - [Snowflake](https://docs.tabsdata.com/guide/sources/snowflake): Reference for the Tabsdata Snowflake connector.
 - [StarRocks](https://docs.tabsdata.com/guide/sources/starrocks): Reference for the Tabsdata StarRocks connector.
 - [Grok for Log Files](https://docs.tabsdata.com/guide/grok-for-log-files): Grok method of TableFrame parses string columns into typed columns using Grok patterns and a ColumnDefinition schema, with predefined patterns, repeated captures, and null handling for non-matching rows.
@@ -107,15 +107,15 @@ Every page is also available as markdown: append `.md` to its URL, as in https:/
 - [Azure](https://docs.tabsdata.com/guide/destinations/azure): Reference for the Tabsdata Azure Blob Storage connector.
 - [BigQuery](https://docs.tabsdata.com/guide/destinations/bigquery): Reference for the Tabsdata BigQuery connector.
 - [ClickHouse](https://docs.tabsdata.com/guide/destinations/clickhouse): Reference for the Tabsdata ClickHouse connector.
-- [Databricks](https://docs.tabsdata.com/guide/destinations/databricks): Reference for the Tabsdata Databricks connector.
-- [Db2](https://docs.tabsdata.com/guide/destinations/db2): Reference for the Tabsdata Db2 connector.
-- [Google Cloud Storage](https://docs.tabsdata.com/guide/destinations/gcp): Reference for the Tabsdata Google Cloud Storage connector.
-- [Local File System](https://docs.tabsdata.com/guide/destinations/local-file-system): Reference for the Tabsdata Local File System connector.
-- [MariaDB](https://docs.tabsdata.com/guide/destinations/mariadb): Reference for the Tabsdata MariaDB connector.
-- [MongoDB](https://docs.tabsdata.com/guide/destinations/mongodb): Reference for the Tabsdata MongoDB destination connector and subscriber configuration.
-- [MSSQL](https://docs.tabsdata.com/guide/destinations/mssql): Reference for the Tabsdata MSSQL connector.
-- [MySQL](https://docs.tabsdata.com/guide/destinations/mysql): Reference for the Tabsdata MySQL connector.
-- [Oracle](https://docs.tabsdata.com/guide/destinations/oracle): Reference for the Tabsdata Oracle connector.
+- [Databricks](https://docs.tabsdata.com/guide/destinations/databricks): Reference for the Tabsdata Databricks destination: staging, write modes, merges, and the connection.
+- [Db2](https://docs.tabsdata.com/guide/destinations/db2): Reference for the Tabsdata Db2 destination: write modes, schema evolution, and the connection.
+- [Google Cloud Storage](https://docs.tabsdata.com/guide/destinations/gcp): Reference for the Tabsdata Google Cloud Storage destination: paths, formats, and the connection.
+- [Local File System](https://docs.tabsdata.com/guide/destinations/local-file-system): Reference for the Tabsdata local file system destination: paths, formats, and the connection.
+- [MariaDB](https://docs.tabsdata.com/guide/destinations/mariadb): Reference for the Tabsdata MariaDB destination: write modes, schema evolution, and the connection.
+- [MongoDB](https://docs.tabsdata.com/guide/destinations/mongodb): Reference for the Tabsdata MongoDB destination: write modes, document ids, and the connection.
+- [MSSQL](https://docs.tabsdata.com/guide/destinations/mssql): Reference for the Tabsdata MSSQL destination: write modes, schema evolution, and the connection.
+- [MySQL](https://docs.tabsdata.com/guide/destinations/mysql): Reference for the Tabsdata MySQL destination: write modes, schema evolution, and the connection.
+- [Oracle](https://docs.tabsdata.com/guide/destinations/oracle): Reference for the Tabsdata Oracle destination: write modes, schema evolution, and the connection.
 - [Postgres](https://docs.tabsdata.com/guide/destinations/postgres): Reference for the Tabsdata Postgres connector.
 - [Snowflake](https://docs.tabsdata.com/guide/destinations/snowflake): Reference for the Tabsdata Snowflake connector.
 - [StarRocks](https://docs.tabsdata.com/guide/destinations/starrocks): Reference for the Tabsdata StarRocks connector.

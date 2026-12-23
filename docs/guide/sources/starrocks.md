@@ -112,8 +112,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -321,14 +319,6 @@ Use one of the location classes from `tabsdatak.conn.starrocks`:
 | `GCSLocation` | `bucket`, `credentials`, `hmac_credentials` | `GCPJson` for Tabsdata, `GCPHmac` for StarRocks |
 
 Each location accepts `base_path`, which defaults to `/`. A non-root `base_path` starts with `/`, has no trailing `/`, and contains no empty path segments. Each location also accepts an optional `cfg` dictionary for storage-client configuration. The keys are listed in [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
-
-parameter
-
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions.
-
-It must be a YAML list, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 parameter
 

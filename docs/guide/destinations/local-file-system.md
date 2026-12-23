@@ -1,28 +1,96 @@
 # Local File System Destination
 
-> Reference for the Tabsdata Local File System connector.
+> Reference for the Tabsdata local file system destination: paths, formats, and the connection.
 
 Source: https://docs.tabsdata.com/guide/destinations/local-file-system
 
-The `LocalFileDest` connector can be used by a subscriber function to write data from a Tabsdata table into local files.
-
-The subscriber is registered in a collection created with a `LocalFileDestConn` connection. The connection, and how to create the collection, are described in [Subscriber connection](#subscriber-connection), at the end of this page.
-
-## Prerequisites
-
--   The function worker can write to the configured `base_path` on the Tabsdata server. The connector creates `base_path` and any folders in a destination path when they are missing.
--   Every destination path stays under `base_path`; parent-directory segments and globs are refused.
--   Enough disk space is available for the files written by the run.
-
-## Subscriber
-
-Configure `LocalFileDest` as the `destination` of a subscriber function to define where Tabsdata writes files on disk.
+The `LocalFileDest` connector can be used by a subscriber function to write data from Tabsdata tables into files on the Tabsdata server.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
-from tabsdatak.conn.localfile import LocalFileDest, DestFileFormat
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import LocalFileDest
+
+
+@subscriber(
+    destination=LocalFileDest(
+        paths=["exports/orders.parquet"],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+## Prerequisites
+
+-   A folder on the Tabsdata server that the function worker can write to.
+
+## Step 1: Local File System Connection Setup
+
+In order for a subscriber to write local files, Tabsdata needs to know what folder to write into. This data is provided through a connection.
+
+A **connection** is a `.yaml` document that is bound to your function's collection and sets the folder your files are written into. Tabsdata functions within that collection use the connection to write into that folder at runtime. The connection has no credentials. The connector writes to the Tabsdata server's own disk.
+
+A subscriber uses a `LocalFileDestConn` connection.
+
+conn-local-out.yaml
+
+```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.localfile:LocalFileDestConn
+spec:
+```
+
+-   optional
+    
+
+### Connection Setup Instructions
+
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type local-file-out --file conn-local-out.yaml
+    ```
+    
+2.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-local-out.yaml
+    ```
+    
+3.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name local_out --conn-file conn-local-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name local_out --conn-file conn-local-out.yaml
+    ```
+    
+
+More on connections and collections
+
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   To update a connection, for example to point it at another folder, run `tdk collection update --name local_out --conn-file conn-local-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `LocalFileDest`, the connector of its `LocalFileDestConn` connection. Transformers go in a collection of their own.
+-   Tabsdata checks the connection document when the collection is created. It does not check the folder until the subscriber runs.
+-   Creating a source or destination collection requires permission to manage the project.
+
+## Step 2: Local File System Subscriber Setup
+
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which files you want to write them into.
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import DestFileFormat, LocalFileDest
+
 
 @subscriber(
     destination=LocalFileDest(
@@ -32,7 +100,7 @@ from tabsdatak.conn.localfile import LocalFileDest, DestFileFormat
     ),
     input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
@@ -42,88 +110,50 @@ def write_orders(orders):
     
 -   optional
     
--   optional
+
+`write_orders` writes the `orders` Tabsdata table into `exports/orders.parquet`, under the connection's `base_path`.
+
+### Subscriber Setup Instructions
+
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your local file system connection:
+    
+    ```bash
+    tdk fn register --coll local_out --path write_orders.py::write_orders
+    ```
     
 
-## Function Config Parameters
+## Reference
 
-### `paths`
+Refresher on Connector Usage
 
-Defines where the subscriber writes files on disk.
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration with the local file system as three distinct layers.
 
-Each path is relative to the `base_path` configured in `LocalFileDestConn`. Destination paths:
+**Layer 1: Connector Layer**
 
--   cannot begin or end with `/`
--   cannot contain empty path segments
--   cannot contain globs
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
 
-Each element in `paths` represents one destination slot and maps positionally to a value returned by the subscriber function.
+**Layer 2: Function Layer**
 
-Destination paths can contain variables that Tabsdata substitutes when the subscriber runs:
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-| Variable | Value |
-| --- | --- |
-| `${EXEC_PLAN_ID}` | Current execution plan ID. |
-| `${TRX_ID}` | Current transaction ID. |
-| `${TRIGGERED_ON}` | Timestamp in file-safe form, such as `20260604T083428.376Z`. Replaces `${EXEC_PLAN_TS}`. |
-| `${EXEC_PLAN_TS}` | Timestamp when the execution plan started. Deprecated since 2.3.0; use `${TRIGGERED_ON}`. |
+**Layer 3: Connection Layer**
 
-For example:
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
 
-```python
-LocalFileDest(
-    paths=[
-        "exports/${EXEC_PLAN_ID}/orders.parquet",
-    ]
-)
-```
+In order to use a connector, the following steps must be completed:
 
-Dynamic paths can be used to create a new file for each execution instead of overwriting an existing one.
+1.  Create a Tabsdata connection to your folder in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the local file system connector and the connection created in the previous step to write into your folder.
 
-### `format`
+Tables vs Tableframes
 
-Sets the format used to write the destination file.
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
 
-Supported formats are `AUTO`, `CSV`, `JSON`, `AVRO`, and `PARQUET`. The default is `AUTO`, which determines the format from the destination file extension.
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
 
-### `format_cfg`
-
-Sets format-specific writer options. Configuration is keyed by `DestFileFormat`.
-
-### `dest_cfg`
-
-Sets additional destination configuration.
-
-## Supported formats
-
-| Format | Publish | Subscribe |
-| --- | --- | --- |
-| `AUTO` | Yes | Yes |
-| `CSV` | Yes | Yes |
-| `JSON` | Yes | Yes |
-| `AVRO` | Yes | Yes |
-| `PARQUET` | Yes | Yes |
-| `LOG` | Yes | No |
-| `EXCEL` | Yes | No |
-
-## File behavior
-
-Each entry in a publisher's `paths` is one source slot. A literal path reads one file; a final-segment `*` glob can read several. The slots map by position to the publisher function arguments and then to `output_tables`. Each slot receives one frame per matched file, oldest file first by modification time and then by name. A slot with no matches receives an empty list. Subdirectories are not searched.
-
-`initial_last_modified` sets the cutoff for the first run. After a successful run, Tabsdata advances the cutoff so the same unchanged files are not published again. Without `initial_last_modified`, every run reads every matched file. The cutoff is kept for each slot position and pattern, so reordering `paths` resets it. A late file whose modification time is older than the newest file already taken is skipped. An file that shares a modification time with another is taken once, and overlapping globs import the same file twice.
-
-Each entry in a subscriber's `paths` is one destination slot and maps by position to a returned value. Use `${EXEC_PLAN_ID}`, `${TRX_ID}`, or `${TRIGGERED_ON}` in a path when every run needs a new file. `${TRIGGERED_ON}` is a timestamp in file-safe form, such as `20260604T083428.376Z`. `${EXEC_PLAN_TS}` still works, but it is deprecated since 2.3.0 and logs a warning. A fixed path writes to the same location again.
-
-## Operational notes
-
--   Without `trigger_by`, a publisher runs only when triggered manually, while a subscriber runs when any input table commits. Set `trigger_by` to change when the function runs.
--   Tabsdata validates the connection document when the collection is created, but it does not contact local filesystem then. A bad path, credential, or permission fails when the function runs.
--   Globs are allowed only for publisher source paths, and only in the final path segment. Subscriber destination paths cannot contain globs.
--   All configured paths are relative to the connection's `base_path`.
-
-## Subscriber connection
-
-Local File System subscribers use `LocalFileDestConn` to define the root filesystem path used by the subscriber. Unlike the cloud storage connectors, there is no bucket and no credentials: the connector writes directly onto the server's own disk.
+### Local File System Connection
 
 conn-local-out.yaml
 
@@ -132,52 +162,189 @@ kind: connectionDef
 apiVersion: '1.0'
 type: tabsdatak.conn.localfile:LocalFileDestConn
 spec:
-  base_path: '/data/exports'
+  base_path: '/var/lib/tabsdata/exports'
 ```
 
--   required
-    
--   optional
-    
+### Connection parameters
 
-### Create the collection
+parameter
 
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
+`base_path`stroptionaldefault: /
 
-Generate a connection template, which lists all the connection fields:
+Absolute path of the folder the subscriber writes into. See [Paths](#paths).
 
-```bash
-tdk connection template --type local-file-out --file conn-local-out.yaml
+### Subscriber function
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import DestFileFormat, LocalFileDest
+
+
+@subscriber(
+    destination=LocalFileDest(
+        paths=["exports/orders.parquet"],
+        format=DestFileFormat.PARQUET,
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
 ```
 
-Edit the template file with the Local File System connection information, check it, and create the collection with it:
+### Subscriber parameters
 
-```bash
-tdk connection validate --file conn-local-out.yaml
+parameter
+
+`paths`list\[str\]required
+
+Files to write, relative to the connection's `base_path`. Each element maps by position to a value the subscriber function returns. See [Paths](#paths).
+
+parameter
+
+`format`DestFileFormatoptionaldefault: AUTO
+
+Output file format. See [Formats](#formats).
+
+parameter
+
+`format_cfg`dictoptional
+
+Writer options for CSV, keyed by `DestFileFormat.CSV`. See [CSV options](#csv-options).
+
+### Subscriber Write Behavior
+
+Each entry in a subscriber's `paths` argument represents one destination slot. Each destination slot maps positionally to a returned value in the function body.
+
+Multiple paths example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import LocalFileDest
+
+
+@subscriber(
+    destination=LocalFileDest(
+        paths=[
+            "exports/orders.parquet",
+            "exports/order_lines.parquet",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
 ```
 
-```bash
-tdk collection create --name local_out --conn-file conn-local-out.yaml
+A local file subscriber can pass a `TableFrame` or `None` as output. Passing `None` writes no file. Passing an empty `TableFrame` writes a file without rows.
+
+Tabsdata writes the paths one after another. If a write fails, the files written before it stay in the folder.
+
+#### Paths
+
+Each path is relative to the connection's `base_path`. A destination path cannot begin or end with `/`. It cannot contain empty segments (`//`), or `.` and `..` segments. Tabsdata creates missing folders, `base_path` included.
+
+`base_path` is an absolute path on the Tabsdata server: a POSIX path (`/data/exports`) or a Windows drive path (`C:/data/exports`). It cannot end with a separator or contain empty segments. A bare root (`/` or `C:/`) is allowed.
+
+Unlike publisher paths, destination paths cannot contain globs. However, they can contain variables that Tabsdata substitutes when the subscriber runs:
+
+| Variable | Value | Example |
+| --- | --- | --- |
+| `${EXEC_PLAN_ID}` | Execution plan ID. | `06fvd2k8m1q4s7v0b3e6h9j2l5` |
+| `${TRX_ID}` | Transaction ID. | `06fvd2k8m3a5c7e9g1i3k5m7o9` |
+| `${TRIGGERED_ON}` | Execution timestamp. | `20260604T083428.376Z` |
+
+Use `${EXEC_PLAN_ID}`, `${TRX_ID}`, or `${TRIGGERED_ON}` in a path when every run needs a new file. A dynamic path creates a new file for each execution instead of overwriting an existing file:
+
+Dynamic path example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import LocalFileDest
+
+
+@subscriber(
+    destination=LocalFileDest(
+        paths=["exports/${EXEC_PLAN_ID}/orders.parquet"],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
 ```
 
-Then register the subscriber in the collection:
+Each run writes a new file, such as `exports/06fvd2k8m1q4s7v0b3e6h9j2l5/orders.parquet`.
 
-```bash
-tdk fn register --coll local_out --path write_orders.py::write_orders
+#### Formats
+
+With `format=DestFileFormat.AUTO`, the default, Tabsdata picks the format from each path's extension. `.csv` is CSV. `.json`, `.jsonl` and `.ndjson` are JSON. `.avro` is Avro. `.parquet` and `.pq` are Parquet. A path with another extension fails the run. So do paths whose extensions give different formats. Set `format` to write such paths.
+
+JSON is written as newline-delimited JSON, one object per line.
+
+A timestamp with a time zone is written to CSV and JSON in UTC, such as `2026-07-14T09:30:15.000000+0000` in CSV. Parquet keeps the column's own zone. Avro stores the instant, which reads back in UTC. A timestamp without a time zone is written as it is.
+
+#### CSV options
+
+`format_cfg` takes writer options for CSV only, under `DestFileFormat.CSV`. An option for another format is refused.
+
+| Key | Sets |
+| --- | --- |
+| `separator` | Field separator. Defaults to `,`. |
+| `quote_char` | Quote character. Defaults to `"`. |
+| `eol_char` | Line terminator. Defaults to `\n`. |
+| `include_header` | Whether the first line holds the column names. Defaults to `True`. |
+| `quote_style` | When fields are quoted: `"necessary"` (default), `"always"`, `"non_numeric"` or `"never"`. |
+| `null_value` | Text written for a null. Defaults to an empty string. |
+| `datetime_format`, `date_format`, `time_format` | Layout of timestamps, dates and times, as a `chrono` format string such as `"%Y-%m-%d %H:%M:%S"`. |
+| `float_precision` | Number of decimal places written for floats. |
+| `float_scientific` | `True` writes floats in scientific notation. `False` never does. |
+| `maintain_order` | Whether rows are written in the table's order. Defaults to `True`. |
+
+CSV options example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.localfile import DestFileFormat, LocalFileDest
+
+
+@subscriber(
+    destination=LocalFileDest(
+        paths=["exports/orders.csv"],
+        format=DestFileFormat.CSV,
+        format_cfg={
+            DestFileFormat.CSV: {
+                "separator": ";",
+                "include_header": False,
+            },
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
 ```
 
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created, so the value never appears in the file. Either way, Tabsdata stores the secret separately, and the stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `LocalFileDest` for a collection created with `LocalFileDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name local_out --conn-file conn-local-out.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
+### Operational notes
 
-### Connection Config Parameters
+-   Every function in the collection uses the same connection. Use another collection when functions need another folder.
 
-#### `base_path`
+### Errors
 
-The absolute filesystem path that acts as the root for all paths the subscriber writes. It is optional and defaults to `/`; set it to confine the connector to one directory.
-
-#### `conn_cfg`
-
-Optional connector configuration overrides.
+| Code | When |
+| --- | --- |
+| `LOCALFILE_1` | The connection document is not valid (collection create or update). The message names the field. |
+| `LOCALFILE_4` | A subscriber setting is not valid (function registration). The message names it. |
+| `FILE_COMMON-6` to `FILE_COMMON-27` | A path in `paths` breaks a path rule, such as a leading `/` (`FILE_COMMON-25`) or a glob (`FILE_COMMON-9`) (function registration). |
+| `LOCALFILE_5` | `format_cfg` has an option the format does not take (function registration). |
+| `FILE_FORMAT_4` | `format=DestFileFormat.AUTO` cannot pick a format: a path has no known extension, or the paths give different formats (subscriber run). Set `format`. |
+| `LOCALFILE_8` | Tabsdata could not write a file (subscriber run). The message gives the file. Check that the function worker can write to `base_path`. |

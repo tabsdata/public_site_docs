@@ -98,7 +98,7 @@ Without `trigger_by`, the subscriber runs whenever any of its input tables gets 
 
 note
 
-If Tabsdata runs on Kubernetes or in Snowflake, use an external volume and set `staging` on the connection. See [Staging](https://docs.tabsdata.com/guide/destinations/databricks#staging-2) on the Databricks page.
+If Tabsdata runs on Kubernetes or in Snowflake, use an external volume and set `staging` on the connection. See [Staging](https://docs.tabsdata.com/guide/destinations/databricks#staging) on the Databricks page.
 
 ## Merge changes into the destination
 

@@ -76,7 +76,7 @@ spec:
     -   `uri`: SQLAlchemy-style URI, `mysql://host:port/database`
     -   `credentials`: `user` and `password` of the MySQL user
     -   `entity_whitelist`: regular expressions that narrow which tables the connection contributes to discovery. Optional.
-    -   `conn_cfg`: driver options forwarded to SQLAlchemy as `connect_args`. Optional. See [`conn_cfg`](#conn_cfg).
+    -   `conn_cfg`: keyword arguments of the `pymysql` driver. Optional. See [`conn_cfg` keywords](#conn_cfg-keywords).
 3.  Validate the connection details:
     
     ```bash
@@ -238,7 +238,26 @@ parameter
 
 `conn_cfg`dictoptional
 
-Driver-side options forwarded to SQLAlchemy as `connect_args`.
+Keyword arguments of the `pymysql` driver. See [`conn_cfg` keywords](#conn_cfg-keywords).
+
+#### `conn_cfg` keywords
+
+`conn_cfg` passes its keys to `pymysql.connect`, the driver the connector uses. Each key is a keyword of `pymysql.connect`, with no prefix. These keywords set timeouts, TLS and the session:
+
+| Key | Sets |
+| --- | --- |
+| `connect_timeout` | Seconds to wait for the connection to open. Defaults to `10`. |
+| `read_timeout` | Seconds to wait for a read from the server. Defaults to no limit. |
+| `write_timeout` | Seconds to wait for a write to the server. Defaults to no limit. |
+| `ssl_ca` | Path of the PEM file with the CA certificate that signed the server's certificate. |
+| `ssl_cert` | Path of the PEM file with the client certificate. |
+| `ssl_key` | Path of the PEM file with the private key of the client certificate. |
+| `ssl_verify_cert` | `true` checks that the server's certificate is valid. |
+| `ssl_verify_identity` | `true` checks that the server's host name matches its certificate. |
+| `ssl_disabled` | `true` turns TLS off, even when the server offers it. |
+| `init_command` | SQL statement run when each connection opens, such as `SET time_zone = '+00:00'`. |
+
+File paths are paths on the Tabsdata server. A key that is not a keyword of `pymysql.connect` fails the publisher run. The other keywords are listed in the [PyMySQL documentation](https://pymysql.readthedocs.io/en/latest/modules/connections.html).
 
 ### Publisher function
 

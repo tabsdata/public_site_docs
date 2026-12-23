@@ -72,8 +72,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -87,7 +85,6 @@ spec:
     
     -   `uri`: SQLAlchemy-style URI, `db2://host:port/database`
     -   `credentials`: `user` and `password` of the Db2 user
-    -   `entity_whitelist`: has no effect yet. Optional.
     -   `conn_cfg`: ibm\_db connection keywords forwarded to SQLAlchemy as `connect_args`. Optional. See [`conn_cfg`](#conn_cfg).
 3.  Validate the connection details:
     
@@ -248,12 +245,6 @@ parameter
 `credentials.spec.password`strrequired
 
 Password of the Db2 user.
-
-parameter
-
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. It does not limit which tables a stream can track. Leave it out.
 
 parameter
 

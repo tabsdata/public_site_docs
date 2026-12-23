@@ -107,8 +107,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -127,7 +125,6 @@ spec:
         -   `cfg`: `obstore.*` keys that configure the object store. Optional. See [`cfg`](#staging-cfg).
     -   `credentials`: JSON key of the connection service account, in `json`. See [GCP Setup Instructions](#gcp-setup-instructions).
     -   `project` and `dataset`: default project and dataset of table names in the queries that leave them out. Optional. `dataset` requires `project`.
-    -   `entity_whitelist`: has no effect yet. Leave it out.
     -   `conn_cfg`: settings of the BigQuery client, one key per keyword of `google.cloud.bigquery.Client`. Optional. See [`conn_cfg`](#conn_cfg).
 3.  Validate the connection details:
     
@@ -337,14 +334,6 @@ parameter
 Default BigQuery dataset id.
 
 It is the default dataset of table names without one. It has 1 to 1024 characters: letters, digits and underscores. It requires `project` (`BIGQUERY_2`).
-
-parameter
-
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions.
-
-It must be a YAML list, not a comma-separated string. Tabsdata checks that it is a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 parameter
 

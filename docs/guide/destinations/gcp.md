@@ -1,129 +1,40 @@
 # Google Cloud Storage Destination
 
-> Reference for the Tabsdata Google Cloud Storage connector.
+> Reference for the Tabsdata Google Cloud Storage destination: paths, formats, and the connection.
 
 Source: https://docs.tabsdata.com/guide/destinations/gcp
 
-The `GCSDest` connector can be used by a subscriber function to write data from a Tabsdata table into Google Cloud Storage.
-
-The subscriber is registered in a collection created with a `GCSDestConn` connection. The connection, and how to create the collection, are described in [Subscriber connection](#subscriber-connection), at the end of this page.
-
-## Prerequisites
-
--   The bucket exists and is reachable from the Tabsdata server.
--   The service account can create and write objects under the configured `base_path`.
--   The destination path is relative and does not contain a glob.
-
-## Subscriber
-
-Configure `GCSDest` as the `destination` of a subscriber function to define where Tabsdata writes files in Google Cloud Storage.
+The `GCSDest` connector can be used by a subscriber function to write data from Tabsdata tables into Google Cloud Storage as files.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
-from tabsdatak.conn.gcs import GCSDest, DestFileFormat
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import GCSDest
+
 
 @subscriber(
     destination=GCSDest(
-        paths=[
-            "exports/orders.parquet",
-        ],
+        paths=["exports/orders.parquet"],
     ),
     input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
--   required
-    
--   optional
-    
--   optional
-    
--   optional
-    
+## Prerequisites
 
-## Function Config Parameters
+-   A Google Cloud Storage bucket.
+-   A service account that can create and overwrite objects in the bucket.
 
-### `paths`
+## Step 1: Google Cloud Storage Connection Setup
 
-Defines where the subscriber writes files in Google Cloud Storage.
+In order for a subscriber to write to Google Cloud Storage, Tabsdata needs to know what bucket to connect to and what credentials to use. This data is provided through a connection.
 
-Each path is relative to the `base_path` configured in `GCSDestConn`. Destination paths:
+A **connection** is a `.yaml` document that is bound to your function's collection and contains the credentials for your Google Cloud Storage bucket. Tabsdata functions within that collection use the connection to access your bucket at runtime.
 
--   cannot begin or end with `/`
--   cannot contain empty path segments
--   cannot contain globs
-
-Each element in `paths` represents one destination slot and maps positionally to a value returned by the subscriber function.
-
-Destination paths can contain variables that Tabsdata substitutes when the subscriber runs:
-
-| Variable | Value |
-| --- | --- |
-| `${EXEC_PLAN_ID}` | Current execution plan ID. |
-| `${TRX_ID}` | Current transaction ID. |
-| `${TRIGGERED_ON}` | Timestamp in file-safe form, such as `20260604T083428.376Z`. Replaces `${EXEC_PLAN_TS}`. |
-| `${EXEC_PLAN_TS}` | Timestamp when the execution plan started. Deprecated since 2.3.0; use `${TRIGGERED_ON}`. |
-
-For example:
-
-```python
-GCSDest(
-    paths=[
-        "exports/${EXEC_PLAN_ID}/orders.parquet",
-    ]
-)
-```
-
-Dynamic paths can be used to create a new object for each execution instead of overwriting an existing object.
-
-### `format`
-
-Sets the format used to write the destination file.
-
-Supported formats are `AUTO`, `CSV`, `JSON`, `AVRO`, and `PARQUET`. The default is `AUTO`, which determines the format from the destination file extension.
-
-### `format_cfg`
-
-Sets format-specific writer options. Configuration is keyed by `DestFileFormat`.
-
-### `dest_cfg`
-
-Sets additional destination configuration.
-
-## Supported formats
-
-| Format | Publish | Subscribe |
-| --- | --- | --- |
-| `AUTO` | Yes | Yes |
-| `CSV` | Yes | Yes |
-| `JSON` | Yes | Yes |
-| `AVRO` | Yes | Yes |
-| `PARQUET` | Yes | Yes |
-| `LOG` | Yes | No |
-| `EXCEL` | Yes | No |
-
-## File behavior
-
-Each entry in a publisher's `paths` is one source slot. A literal path reads one object; a final-segment `*` glob can read several. The slots map by position to the publisher function arguments and then to `output_tables`. Each slot receives one frame per matched object, oldest object first by modification time and then by name. A slot with no matches receives an empty list. Subdirectories are not searched.
-
-`initial_last_modified` sets the cutoff for the first run. After a successful run, Tabsdata advances the cutoff so the same unchanged objects are not published again. Without `initial_last_modified`, every run reads every matched object. The cutoff is kept for each slot position and pattern, so reordering `paths` resets it. A late object whose modification time is older than the newest object already taken is skipped. An object that shares a modification time with another is taken once, and overlapping globs import the same object twice.
-
-Each entry in a subscriber's `paths` is one destination slot and maps by position to a returned value. Use `${EXEC_PLAN_ID}`, `${TRX_ID}`, or `${TRIGGERED_ON}` in a path when every run needs a new object. `${TRIGGERED_ON}` is a timestamp in file-safe form, such as `20260604T083428.376Z`. `${EXEC_PLAN_TS}` still works, but it is deprecated since 2.3.0 and logs a warning. A fixed path writes to the same location again.
-
-## Operational notes
-
--   Without `trigger_by`, a publisher runs only when triggered manually, while a subscriber runs when any input table commits. Set `trigger_by` to change when the function runs.
--   Tabsdata validates the connection document when the collection is created, but it does not contact Google Cloud Storage then. A bad path, credential, or permission fails when the function runs.
--   Globs are allowed only for publisher source paths, and only in the final path segment. Subscriber destination paths cannot contain globs.
--   All configured paths are relative to the connection's `base_path`.
-
-## Subscriber connection
-
-Google Cloud Storage subscribers use `GCSDestConn` to define the bucket and credentials used by the subscriber.
+A subscriber uses a `GCSDestConn` connection.
 
 conn-gcs-out.yaml
 
@@ -132,7 +43,7 @@ kind: connectionDef
 apiVersion: '1.0'
 type: tabsdatak.conn.gcs:GCSDestConn
 spec:
-  bucket: 'acme-exports'
+  bucket: 'acme-export'
   credentials:
     kind: gcpJsonCredentials
     apiVersion: '1.0'
@@ -152,62 +63,353 @@ spec:
 -   optional
     
 
-### Create the collection
+### Connection Setup Instructions
 
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
-
-Generate a connection template, which lists all the connection fields:
-
-```bash
-tdk connection template --type gcs-file-out --file conn-gcs-out.yaml
-```
-
-Edit the template file with the Google Cloud Storage connection information, check it, and create the collection with it:
-
-```bash
-tdk connection validate --file conn-gcs-out.yaml
-```
-
-```bash
-tdk collection create --name gcs_out --conn-file conn-gcs-out.yaml
-```
-
-Then register the subscriber in the collection:
-
-```bash
-tdk fn register --coll gcs_out --path write_orders.py::write_orders
-```
-
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created, so the value never appears in the file. Either way, Tabsdata stores the secret separately, and the stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `GCSDest` for a collection created with `GCSDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name gcs_out --conn-file conn-gcs-out.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type gcs-file-out --file conn-gcs-out.yaml
+    ```
+    
+2.  Edit the file with your Google Cloud Storage credentials. Fill in the following fields:
+    
+    -   `bucket`: Google Cloud Storage bucket name
+    -   `json`: the service-account key document
+    
+    The optional fields are described in [Connection parameters](#connection-parameters).
+    
+3.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-gcs-out.yaml
+    ```
+    
+4.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name gcs_out --conn-file conn-gcs-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name gcs_out --conn-file conn-gcs-out.yaml
+    ```
+    
 
 note
 
 When Tabsdata runs in a restricted network, such as a cloud VPC or Snowflake, the endpoints of this connection may have to be registered and approved in the network configuration. See [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints).
 
-### Connection Config Parameters
+More on connections and collections
 
-#### `bucket`
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a key, run `tdk collection update --name gcs_out --conn-file conn-gcs-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `GCSDest`, the connector of its `GCSDestConn` connection. Transformers go in a collection of their own.
+-   Tabsdata checks the connection document when the collection is created. It does not contact Google Cloud Storage then. A bad bucket, credential or permission fails when the subscriber runs.
+-   Creating a source or destination collection requires permission to manage the project.
 
-The name of the GCS bucket where the subscriber writes files.
+## Step 2: Google Cloud Storage Subscriber Setup
 
-#### `credentials`
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which Google Cloud Storage files you want to write them into.
 
-The service-account JSON credential used to access the bucket. `GCPJson` requires a `json` key holding the full service-account key document.
+write\_orders.py
 
-#### `project`
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import DestFileFormat, GCSDest
 
-Optional GCP project id associated with the bucket.
 
-#### `base_path`
+@subscriber(
+    destination=GCSDest(
+        paths=[
+            "exports/orders.parquet",
+        ],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
 
-Sets the base path within the bucket. All paths configured in `GCSDest` are relative to this path.
+-   required
+    
+-   optional
+    
+-   optional
+    
 
-`base_path` starts with `/`, cannot end with `/`, and cannot contain empty path segments. The default is `/`.
+`write_orders` writes the `orders` Tabsdata table into the bucket as `exports/orders.parquet`.
 
-#### `conn_cfg`
+### Subscriber Setup Instructions
 
-Optional connector configuration overrides. Keys that start with `obstore.` configure the object store; see [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your Google Cloud Storage connection:
+    
+    ```bash
+    tdk fn register --coll gcs_out --path write_orders.py::write_orders
+    ```
+    
+
+## Reference
+
+Refresher on Connector Usage
+
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Google Cloud Storage as three distinct layers.
+
+**Layer 1: Connector Layer**
+
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
+
+**Layer 2: Function Layer**
+
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
+
+**Layer 3: Connection Layer**
+
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
+
+In order to use a connector, the following steps must be completed:
+
+1.  Create a Tabsdata connection to your Google Cloud Storage bucket in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the Google Cloud Storage connector and the connection created in the previous step to write into your bucket.
+
+Tables vs Tableframes
+
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
+
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
+
+### Google Cloud Storage Connection
+
+conn-gcs-out.yaml
+
+```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.gcs:GCSDestConn
+spec:
+  bucket: 'acme-export'
+  credentials:
+    kind: gcpJsonCredentials
+    apiVersion: '1.0'
+    type: tabsdatak.conn.common.types:GCPJson
+    spec:
+      json: 'secret:{"type": "service_account", ...}'
+  project: 'acme-analytics'
+  base_path: '/tabsdata'
+```
+
+### Connection parameters
+
+parameter
+
+`bucket`strrequired
+
+Name of the Google Cloud Storage bucket the files are written to.
+
+parameter
+
+GCPJsonrequired
+
+Service-account credential Tabsdata writes the files with.
+
+parameter
+
+`credentials.spec.json`strrequired
+
+The service-account key document, as JSON.
+
+parameter
+
+`project`stroptional
+
+GCP project id of the bucket.
+
+parameter
+
+`base_path`stroptionaldefault: /
+
+Folder in the bucket that every path in `paths` is relative to. See [Paths](#paths).
+
+parameter
+
+`conn_cfg`dictoptional
+
+`obstore.*` keys for the object store client. See [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
+
+### Subscriber function
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import DestFileFormat, GCSDest
+
+
+@subscriber(
+    destination=GCSDest(
+        paths=["exports/orders.parquet"],
+        format=DestFileFormat.PARQUET,
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Subscriber parameters
+
+parameter
+
+`paths`list\[str\]required
+
+Files to write, relative to the connection's `base_path`. Each element maps by position to a value the subscriber function returns. See [Paths](#paths).
+
+parameter
+
+`format`DestFileFormatoptionaldefault: AUTO
+
+Output file format. See [Formats](#formats).
+
+parameter
+
+`format_cfg`dictoptional
+
+Writer options for CSV, keyed by `DestFileFormat.CSV`. See [CSV options](#csv-options).
+
+### Subscriber Write Behavior
+
+Each entry in a subscriber's `paths` argument represents one destination slot. Each destination slot maps positionally to a returned value in the function body.
+
+Multiple paths example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import GCSDest
+
+
+@subscriber(
+    destination=GCSDest(
+        paths=[
+            "exports/orders.parquet",
+            "exports/order_lines.parquet",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+A Google Cloud Storage subscriber can pass a `TableFrame` or `None` as output. Passing `None` writes no file. Passing an empty `TableFrame` writes a file without rows.
+
+Tabsdata writes the paths one after another. If a write fails, the files written before it stay in the bucket.
+
+#### Paths
+
+Each path is relative to the connection's `base_path`. A destination path cannot begin or end with `/`. It cannot contain empty segments (`//`), or `.` and `..` segments. `base_path` starts with `/` and defaults to `/`.
+
+Unlike publisher paths, destination paths cannot contain globs. However, they can contain variables that Tabsdata substitutes when the subscriber runs:
+
+| Variable | Value | Example |
+| --- | --- | --- |
+| `${EXEC_PLAN_ID}` | Execution plan ID. | `06fvd2k8m1q4s7v0b3e6h9j2l5` |
+| `${TRX_ID}` | Transaction ID. | `06fvd2k8m3a5c7e9g1i3k5m7o9` |
+| `${TRIGGERED_ON}` | Execution timestamp. | `20260604T083428.376Z` |
+
+Use `${EXEC_PLAN_ID}`, `${TRX_ID}`, or `${TRIGGERED_ON}` in a path when every run needs a new object. A dynamic path creates a new object for each execution instead of overwriting an existing object:
+
+Dynamic path example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import GCSDest
+
+
+@subscriber(
+    destination=GCSDest(
+        paths=["exports/${EXEC_PLAN_ID}/orders.parquet"],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+Each run writes a new object, such as `exports/06fvd2k8m1q4s7v0b3e6h9j2l5/orders.parquet`.
+
+#### Formats
+
+With `format=DestFileFormat.AUTO`, the default, Tabsdata picks the format from each path's extension. `.csv` is CSV. `.json`, `.jsonl` and `.ndjson` are JSON. `.avro` is Avro. `.parquet` and `.pq` are Parquet. A path with another extension fails the run. So do paths whose extensions give different formats. Set `format` to write such paths.
+
+JSON is written as newline-delimited JSON, one object per line.
+
+A timestamp with a time zone is written to CSV and JSON in UTC, such as `2026-07-14T09:30:15.000000+0000` in CSV. Parquet keeps the column's own zone. Avro stores the instant, which reads back in UTC. A timestamp without a time zone is written as it is.
+
+#### CSV options
+
+`format_cfg` takes writer options for CSV only, under `DestFileFormat.CSV`. An option for another format is refused.
+
+| Key | Sets |
+| --- | --- |
+| `separator` | Field separator. Defaults to `,`. |
+| `quote_char` | Quote character. Defaults to `"`. |
+| `eol_char` | Line terminator. Defaults to `\n`. |
+| `include_header` | Whether the first line holds the column names. Defaults to `True`. |
+| `quote_style` | When fields are quoted: `"necessary"` (default), `"always"`, `"non_numeric"` or `"never"`. |
+| `null_value` | Text written for a null. Defaults to an empty string. |
+| `datetime_format`, `date_format`, `time_format` | Layout of timestamps, dates and times, as a `chrono` format string such as `"%Y-%m-%d %H:%M:%S"`. |
+| `float_precision` | Number of decimal places written for floats. |
+| `float_scientific` | `True` writes floats in scientific notation. `False` never does. |
+| `maintain_order` | Whether rows are written in the table's order. Defaults to `True`. |
+
+CSV options example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.gcs import DestFileFormat, GCSDest
+
+
+@subscriber(
+    destination=GCSDest(
+        paths=["exports/orders.csv"],
+        format=DestFileFormat.CSV,
+        format_cfg={
+            DestFileFormat.CSV: {
+                "separator": ";",
+                "include_header": False,
+            },
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Operational notes
+
+-   Every function in the collection uses the same connection. Use another collection when functions need another bucket or another set of credentials.
+
+### Errors
+
+| Code | When |
+| --- | --- |
+| `GCS_1` | The connection document is not valid (collection create or update). The message names the field. |
+| `GCS_4` | A subscriber setting is not valid (function registration). The message names it. |
+| `FILE_COMMON-6` to `FILE_COMMON-27` | A path in `paths` breaks a path rule, such as a leading `/` (`FILE_COMMON-25`) or a glob (`FILE_COMMON-9`) (function registration). |
+| `GCS_5` | `format_cfg` has an option the format does not take (function registration). |
+| `FILE_FORMAT_4` | `format=DestFileFormat.AUTO` cannot pick a format: a path has no known extension, or the paths give different formats (subscriber run). Set `format`. |
+| `GCS_10` | Tabsdata could not resolve the credentials (subscriber run). Check `credentials`. |
+| `GCS_8` | Tabsdata could not write a file (subscriber run). The message gives the file. Check the service account's permissions and the network policy. |

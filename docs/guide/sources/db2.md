@@ -59,8 +59,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -75,7 +73,6 @@ spec:
     -   `uri`: SQLAlchemy-style URI, `db2+ibm_db://host:port/database`
     -   `credentials`: `user` and `password` of the Db2 user
     -   `entity_whitelist`: regular expressions that narrow which tables the connection contributes to discovery. Optional.
-    -   `conn_cfg`: driver options forwarded to SQLAlchemy as `connect_args`. Optional. See [`conn_cfg`](#conn_cfg).
 3.  Validate the connection details:
     
     ```bash
@@ -232,12 +229,6 @@ parameter
 `entity_whitelist`list\[str\]optional
 
 A YAML list of regular expressions that narrows which tables the connection contributes to discovery. Leave it out to apply no filter.
-
-parameter
-
-`conn_cfg`dictoptional
-
-Driver-side options forwarded to SQLAlchemy as `connect_args`.
 
 ### Publisher function
 

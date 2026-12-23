@@ -458,14 +458,6 @@ Required for a provisioned cluster. Not used for a serverless workgroup, where t
 
 parameter
 
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions.
-
-It must be a YAML list, not a comma-separated string. Tabsdata checks that it is a list of valid regular expressions, but it has no effect yet. Leave it out.
-
-parameter
-
 `conn_cfg`dictoptional
 
 Settings for the Redshift driver and the S3 client, by key prefix.

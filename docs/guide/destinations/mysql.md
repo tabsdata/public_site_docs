@@ -1,110 +1,40 @@
 # MySQL Destination
 
-> Reference for the Tabsdata MySQL connector.
+> Reference for the Tabsdata MySQL destination: write modes, schema evolution, and the connection.
 
 Source: https://docs.tabsdata.com/guide/destinations/mysql
 
-The MySQL connector lets Tabsdata run queries against MySQL and write tables into MySQL.
-
-The `MySQLSrc` connector can be used by a publisher function to read data from MySQL into a Tabsdata table.
-
-The `MySQLDest` connector can be used by a subscriber function to write data from a Tabsdata table into MySQL.
-
-note
-
-A connection URI that names the `mysql+mysqlconnector://` driver uses `mysql-connector-python`, which Tabsdata does not redistribute. Install it as described in [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers).
-
-The `MySQLDest` connector can be used by a subscriber function to write data from a Tabsdata table into MySQL.
-
-The subscriber is registered in a collection created with a `MySQLDestConn` connection. The connection, and how to create the collection, are described in [Subscriber connection](#subscriber-connection), at the end of this page.
-
-## Prerequisites
-
--   The MySQL server is reachable from the Tabsdata server.
--   The target database exists. The connector creates missing tables, but not the database.
--   The connection user can create missing destination tables and insert rows. With `if_table_exists="replace"`, it also needs to truncate tables, and with `schema_evolution="update"`, to alter them.
-
-## Subscriber
-
-Configure `MySQLDest` as the `destination` of a subscriber function to define which tables Tabsdata writes in MySQL.
+The `MySQLDest` connector can be used by a subscriber function to write data from Tabsdata tables into MySQL tables.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
+from tabsdatak.api import TableFrameSpec, subscriber
 from tabsdatak.conn.mysql import MySQLDest
+
 
 @subscriber(
     destination=MySQLDest(
-        tables=[
-            "orders",
-        ],
+        tables=["orders"],
     ),
     input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
--   required
-    
--   optional
-    
--   optional
-    
+## Prerequisites
 
-## Function Config Parameters
+-   A MySQL database.
+-   A MySQL user that can write to the destination databases. See [Permissions](#permissions).
 
-### `tables`
+## Step 1: MySQL Connection Setup
 
-Defines the destination tables the subscriber writes to in MySQL.
+In order for a subscriber to write to MySQL, Tabsdata needs to know what database to connect to and what credentials to use. This data is provided through a connection.
 
-Each element in `tables` represents one destination slot and maps positionally to a value returned by the subscriber function.
+A **connection** is a `.yaml` document that is bound to your function's collection and contains the credentials for your MySQL database. Tabsdata functions within that collection use the connection to access your database at runtime.
 
-For example:
-
-```python
-MySQLDest(
-    tables=[
-        "vendors",
-        "items",
-    ],
-)
-```
-
-### `if_table_exists`
-
-Controls what happens when the destination table already has rows. `"append"` (the default) keeps inserting into the existing rows. `"replace"` empties the table (`TRUNCATE TABLE`) and inserts the returned frame; the table and its definition are kept. On both modes, `schema_evolution` decides what happens to a new or wider column. `TRUNCATE` commits implicitly, so if the insert fails the table is left empty.
-
-A table the connector creates gets its column types from the returned frame, with every column nullable and no primary key. To choose keys, indexes or partitioning, create the table before the subscriber's first run; the connector writes into an existing table by column name, and `"replace"` keeps its definition. `if_table_exists` applies to every table the subscriber writes; use two subscribers to replace some tables and append to others.
-
-### `schema_evolution`
-
-`"strict"` (the default) or `"update"`. A refused write fails with `SQL_COMMON_10` before anything is written. The `ALTER` statements `"update"` runs commit implicitly, so they are not undone if the write fails. See [Schema evolution](#schema-evolution).
-
-### `dest_cfg`
-
-Sets additional destination configuration.
-
-## Write behavior
-
-Each entry in `tables` is one destination slot and maps by position to a value returned by the subscriber function. Returning `None` for a slot skips that write.
-
-`if_table_exists="append"` keeps the rows already in the destination and inserts the returned rows. `"replace"` empties the table and inserts the returned frame, keeping the table's definition. On both modes, `schema_evolution="update"` adds new columns and widens number types; removing a column or changing a non-number type still needs a database migration before the subscriber runs.
-
-### Schema evolution
-
-`schema_evolution` decides what a write does when the returned frame has a column the destination table lacks, or a type wider than the column's. `"strict"`, the default, refuses a new column, and refuses a wider type unless its values fit the column. `"update"` changes the table to fit the frame. On MySQL, `"update"` uses [Iceberg schema evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution#native-and-iceberg-schema-evolution), applied by the connector, on `"append"` and `"replace"`: `ALTER TABLE … ADD` adds columns, and integers, decimals and floats are widened by digits or width. It never drops a column or changes a non-number type. `"merge"` is not supported.
-
-## Operational notes
-
--   Without `trigger_by`, a publisher runs only when triggered manually, while a subscriber runs when any input table commits. Set `trigger_by` to change when the function runs.
--   Tabsdata checks the connection document when the collection is created, but it does not connect to MySQL then. A bad host, credential, query, or permission fails when the function runs.
--   Every function in the collection uses the same connection. Use another collection when functions need another database or another set of credentials.
-
-## Subscriber connection
-
-MySQL subscribers use `MySQLDestConn` to define the database connection and credentials used by the subscriber.
+A subscriber uses a `MySQLDestConn` connection.
 
 conn-mysql-out.yaml
 
@@ -119,7 +49,7 @@ spec:
     apiVersion: '1.0'
     type: tabsdatak.conn.common.types:UserPassword
     spec:
-      user: 'secret:tabsdata_reader'
+      user: 'secret:tabsdata_writer'
       password: 'secret:example-password'
 ```
 
@@ -129,59 +59,372 @@ spec:
     
 -   optional
     
--   optional
+
+### Connection Setup Instructions
+
+1.  Generate a blank connection template:
     
-
-### Create the collection
-
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
-
-Generate a connection template, which lists all the connection fields:
-
-```bash
-tdk connection template --type mysql-sql-out --file conn-mysql-out.yaml
-```
-
-Edit the template file with the MySQL connection information, check it, and create the collection with it:
-
-```bash
-tdk connection validate --file conn-mysql-out.yaml
-```
-
-```bash
-tdk collection create --name mysql_out --conn-file conn-mysql-out.yaml
-```
-
-Then register the subscriber in the collection:
-
-```bash
-tdk fn register --coll mysql_out --path write_orders.py::write_orders
-```
-
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created, so the value never appears in the file. Either way, Tabsdata stores the secret separately, and the stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `MySQLDest` for a collection created with `MySQLDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name mysql_out --conn-file conn-mysql-out.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
+    ```bash
+    tdk connection template --type mysql-sql-out --file conn-mysql-out.yaml
+    ```
+    
+2.  Edit the file with your MySQL connection details and credentials. Fill in the following fields:
+    
+    -   `uri`: SQLAlchemy-style URI, `mysql://host:port/database`
+    -   `user`: MySQL user name
+    -   `password`: password of the MySQL user
+    
+    The optional fields are described in [Connection parameters](#connection-parameters).
+    
+3.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-mysql-out.yaml
+    ```
+    
+4.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name mysql_out --conn-file conn-mysql-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name mysql_out --conn-file conn-mysql-out.yaml
+    ```
+    
 
 note
 
 When Tabsdata runs in a restricted network, such as a cloud VPC or Snowflake, the endpoints of this connection may have to be registered and approved in the network configuration. See [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints).
 
-### Connection Config Parameters
+More on connections and collections
 
-#### `uri`
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a password, run `tdk collection update --name mysql_out --conn-file conn-mysql-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `MySQLDest`, the connector of its `MySQLDestConn` connection. Transformers go in a collection of their own.
+-   Tabsdata checks the connection document when the collection is created. It does not connect to MySQL then. A bad host, credential or permission fails when the subscriber runs.
+-   Creating a source or destination collection requires permission to manage the project.
 
-The SQLAlchemy-style connection URI: `mysql://host:port/database`. Written as a plain value here, but accepts `secret:` too.
+## Step 2: MySQL Subscriber Setup
 
-#### `credentials`
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which MySQL tables you want to write them into.
 
-The database user and password, spliced into the URI at connect time. `UserPassword` requires a `user` and `password`.
+write\_orders.py
 
-#### `entity_whitelist`
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.mysql import MySQLDest
 
-A YAML list of regular expressions, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
-#### `conn_cfg`
+@subscriber(
+    destination=MySQLDest(
+        tables=[
+            "orders",
+        ],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
 
-Driver-side options forwarded to the connection as SQLAlchemy `connect_args`.
+-   required
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+
+`write_orders` writes the `orders` Tabsdata table into the `orders` table of the connection's database.
+
+### Subscriber Setup Instructions
+
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your MySQL connection:
+    
+    ```bash
+    tdk fn register --coll mysql_out --path write_orders.py::write_orders
+    ```
+    
+
+## Reference
+
+Refresher on Connector Usage
+
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into MySQL as three distinct layers.
+
+**Layer 1: Connector Layer**
+
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
+
+**Layer 2: Function Layer**
+
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
+
+**Layer 3: Connection Layer**
+
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
+
+In order to use a connector, the following steps must be completed:
+
+1.  Create a Tabsdata connection to MySQL in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the MySQL connector and the connection created in the previous step to write into MySQL.
+
+Tables vs Tableframes
+
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
+
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
+
+### MySQL Connection
+
+conn-mysql-out.yaml
+
+```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.mysql:MySQLDestConn
+spec:
+  uri: 'mysql://db.internal:3306/warehouse'
+  credentials:
+    kind: userPasswordCredentials
+    apiVersion: '1.0'
+    type: tabsdatak.conn.common.types:UserPassword
+    spec:
+      user: 'secret:tabsdata_writer'
+      password: 'secret:example-password'
+  conn_cfg:
+    connect_timeout: 30
+    ssl_ca: '/etc/tabsdata/certs/mysql-ca.pem'
+    ssl_verify_identity: true
+```
+
+### Connection parameters
+
+parameter
+
+`uri`strrequired
+
+SQLAlchemy-style MySQL URI, `mysql://host:port/database`.
+
+parameter
+
+UserPasswordrequired
+
+User and password Tabsdata connects to MySQL with.
+
+parameter
+
+`credentials.spec.user`strrequired
+
+MySQL user name.
+
+parameter
+
+`credentials.spec.password`strrequired
+
+Password of the MySQL user.
+
+parameter
+
+`conn_cfg`dictoptional
+
+Keyword arguments of the `pymysql` driver. See [`conn_cfg` keywords](#conn_cfg-keywords).
+
+#### `conn_cfg` keywords
+
+`conn_cfg` passes its keys to `pymysql.connect`, the driver the connector uses. Each key is a keyword of `pymysql.connect`, with no prefix. These keywords set timeouts, TLS and the session:
+
+| Key | Sets |
+| --- | --- |
+| `connect_timeout` | Seconds to wait for the connection to open. Defaults to `10`. |
+| `read_timeout` | Seconds to wait for a read from the server. Defaults to no limit. |
+| `write_timeout` | Seconds to wait for a write to the server. Defaults to no limit. |
+| `ssl_ca` | Path of the PEM file with the CA certificate that signed the server's certificate. |
+| `ssl_cert` | Path of the PEM file with the client certificate. |
+| `ssl_key` | Path of the PEM file with the private key of the client certificate. |
+| `ssl_verify_cert` | `true` checks that the server's certificate is valid. |
+| `ssl_verify_identity` | `true` checks that the server's host name matches its certificate. |
+| `ssl_disabled` | `true` turns TLS off, even when the server offers it. |
+| `init_command` | SQL statement run when each connection opens, such as `SET time_zone = '+00:00'`. |
+
+File paths are paths on the Tabsdata server. A key that is not a keyword of `pymysql.connect` fails the subscriber run. The other keywords are listed in the [PyMySQL documentation](https://pymysql.readthedocs.io/en/latest/modules/connections.html).
+
+### Subscriber function
+
+write\_orders.py
+
+```python
+import logging
+
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.mysql import MySQLDest
+
+
+@subscriber(
+    destination=MySQLDest(
+        tables=["orders"],
+        if_table_exists="append",
+        schema_evolution="strict",
+        transactional=True,
+        dest_cfg={
+            "mysql.logging_level": logging.INFO,
+            "tabsdata.sql.chunk_size": 50000,
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Subscriber parameters
+
+parameter
+
+`tables`list\[str\]required
+
+Destination tables, as `table` or `database.table`. Each element maps by position to a value the subscriber function returns. See [Table names](#table-names).
+
+parameter
+
+`if_table_exists`"append" | "replace"optionaldefault: append
+
+What a write does to a destination table that already exists. See [Subscriber Write Behavior](#subscriber-write-behavior).
+
+parameter
+
+`schema_evolution`"strict" | "update"optionaldefault: strict
+
+What a write does when the returned table has a column the destination table lacks, or a wider number type. See [Schema evolution](#schema-evolution).
+
+parameter
+
+`transactional`booloptionaldefault: True
+
+When `True`, every table write of a run runs in one transaction. See [Transactions](#transactions).
+
+parameter
+
+dictoptional
+
+Additional destination configuration.
+
+parameter
+
+`mysql.logging_level`intoptionaldefault: logging.ERROR
+
+Log level of the connector in the function's log, as a Python logging level.
+
+parameter
+
+`tabsdata.sql.chunk_size`intoptionaldefault: 100000
+
+Number of rows the connector inserts into MySQL at a time.
+
+### Subscriber Write Behavior
+
+The `if_table_exists` argument controls how Tabsdata writes to an existing MySQL table.
+
+-   `"append"` (default) adds rows to the existing table.
+-   `"replace"` empties the existing table with `TRUNCATE TABLE`, then writes the incoming rows.
+
+If the destination table doesn't exist when the subscriber runs, Tabsdata creates the table using the schema of the incoming TableFrame. Tabsdata makes all columns nullable and does not declare a primary key.
+
+To configure keys, indexes or partitioning, create the MySQL table manually before the subscriber's first run. Tabsdata writes into an existing table by column name. `"replace"` keeps the table's definition.
+
+During runtime, the subscriber inserts the rows of each Tabsdata table in batches of `tabsdata.sql.chunk_size` rows, 100,000 by default.
+
+A MySQL subscriber can pass a `TableFrame` or `None` as output. Passing `None` implies no data has changed and leaves its MySQL table untouched. Passing an empty `TableFrame` during `append` write modes also leaves the MySQL table untouched. However, passing an empty `TableFrame` during `replace` write modes empties the MySQL table.
+
+`if_table_exists` applies to every table in `tables`. To replace some tables and append to others, use two subscribers.
+
+Multiple tables example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.mysql import MySQLDest
+
+
+@subscriber(
+    destination=MySQLDest(
+        tables=[
+            "sales.orders",
+            "sales.order_lines",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+#### Permissions
+
+The MySQL user needs the `CREATE` and `INSERT` privileges on the databases of the destination tables. Tabsdata does not create databases.
+
+With `if_table_exists="replace"`, the user also needs `DROP`. MySQL requires it for `TRUNCATE TABLE`. With `schema_evolution="update"`, the user also needs `ALTER`.
+
+#### Table names
+
+A table name passed into the `tables` parameter has at most two parts, the database and table (`sales.orders`). If a database is not provided (`orders`) within the function, the table is written to the database in the connection's `uri`.
+
+A table listed twice in `tables` is refused, also when one of the names is quoted with backticks.
+
+#### Transactions
+
+With `transactional=True`, the default setting, every table write of a subscriber runs in a single transaction. If a subscriber fails part way, the rows already written to MySQL are rolled back.
+
+MySQL commits the open transaction before it runs `CREATE TABLE`, `ALTER TABLE` or `TRUNCATE TABLE`. These statements cannot be rolled back. If a subscriber that creates a table, adds a column or replaces a table fails part way, the rows written before that statement stay in MySQL. A table emptied by `"replace"` stays empty.
+
+If the connection to MySQL fails during a write, Tabsdata retries the whole write every 5 seconds, for up to 5 minutes.
+
+#### Schema evolution
+
+The `schema_evolution` parameter decides write behavior when the Tabsdata Table and MySQL Table schemas diverge:
+
+-   `"strict"` (default) mode fails the function run if the Tabsdata Table has a column the MySQL Table lacks.
+-   `"update"` adds new columns and widens number columns the Tabsdata Table has outgrown: a larger integer, double precision, or a decimal that keeps every digit.
+
+Under `"strict"`, if a Tabsdata Table column has a wider number type than the MySQL Table column (a 64-bit integer written into an `INTEGER` column), Tabsdata will not fail the run as long as all values within the Tabsdata Table column fit the MySQL Table column.
+
+A column the Tabsdata Table lacks stays in the MySQL Table and is written as null under either setting. Other type differences are left to MySQL. A value a column cannot hold fails the write.
+
+Column names are matched in any case. A Tabsdata Table column `Amount` is written into a MySQL Table column `amount`.
+
+See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution) for how the setting works on every destination.
+
+#### Data types
+
+Column types are picked only when Tabsdata creates a missing table.
+
+MySQL caps `DECIMAL` scale at 30. A decimal column with a larger scale is created with scale 30 (`Decimal(38, 35)` becomes `DECIMAL(38, 30)`). Digits past the 30th decimal place are lost. A `Datetime` with a time zone is stored without its offset.
+
+### Operational notes
+
+-   Every function in the collection uses the same connection. Use another collection when functions need another database or another set of credentials.
+
+### Errors
+
+| Code | When |
+| --- | --- |
+| `MYSQL_1` | The connection document is not valid (collection create or update). The message names the field. |
+| `MYSQL-19` | `uri` does not start with `mysql://` or `mariadb://`, with an optional `+driver` (collection create or update). |
+| `MYSQL_4` | A subscriber setting is not valid (function registration). The message names it. |
+| `CONN-29` | A table name has more than two parts (function registration). |
+| `CONN-37` | A table is listed twice in `tables`, also with other quoting (function registration). |
+| `MYSQL_8` | Tabsdata could not connect to MySQL after 5 minutes of retries (subscriber run). Check `uri`, `credentials` and the network policy. |
+| `MYSQL_9` | A statement failed in MySQL (subscriber run). The message gives the table and the cause. |
+| `SQL_COMMON_10` | Under `schema_evolution="strict"`, a returned table has a column the destination table lacks, or a number that does not fit its column (subscriber run). |

@@ -84,8 +84,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -106,7 +104,6 @@ spec:
         -   For S3: `bucket`, `region`, `credentials` (`access_key_id` and `secret_access_key`) and `base_path`
         -   For Azure: `container`, `credentials` (`account_name` and `account_key`) and `base_path`
         -   For GCS: `bucket`, `credentials` (`json`), `hmac_credentials` (`access_key` and `secret_key`) and `base_path`
-    -   `entity_whitelist`: has no effect yet. Optional.
     -   `conn_cfg`: `clickhouse_connect.*` settings of the ClickHouse client. Optional. See [`conn_cfg`](#conn_cfg).
 3.  Validate the connection details:
     
@@ -360,12 +357,6 @@ parameter
 `staging.spec.cfg`dictoptional
 
 `obstore.*` keys that configure the object store. See [Object Store Options](https://docs.tabsdata.com/developer/guide/connectors/object-store-options).
-
-parameter
-
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 parameter
 

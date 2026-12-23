@@ -120,8 +120,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Connection Setup Instructions
 
@@ -142,7 +140,6 @@ spec:
         -   `base_path`: path prefix in the bucket. Optional, defaults to `/`.
         -   `cfg`: `obstore.*` keys that configure the object store. Optional. See [`cfg`](#staging-cfg).
     -   `database`, if table names in the queries are not prefixed with a database
-    -   `entity_whitelist`: has no effect yet. Optional.
     -   `conn_cfg`: `clickhouse_connect.*` settings of the ClickHouse client. Optional. See [`conn_cfg`](#conn_cfg).
     
     For Azure Blob or GCS staging, see `staging` in [Connection parameters](#connection-parameters).
@@ -438,14 +435,6 @@ parameter
 `staging.spec.cfg`dictoptional
 
 `obstore.*` keys that configure the object store. See [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
-
-parameter
-
-`entity_whitelist`list\[str\]optional
-
-A YAML list of regular expressions.
-
-It must be a YAML list, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 parameter
 

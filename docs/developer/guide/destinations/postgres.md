@@ -119,8 +119,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Create the collection
 
@@ -167,10 +165,6 @@ The SQLAlchemy-style connection URI: `postgres://host:port/database`. Written as
 #### `credentials`
 
 The database user and password, spliced into the URI at connect time. `UserPassword` requires a `user` and `password`.
-
-#### `entity_whitelist`
-
-A YAML list of regular expressions, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 #### `conn_cfg`
 

@@ -155,8 +155,6 @@ spec:
     
 -   optional
     
--   optional
-    
 
 ### Create the collection
 
@@ -217,10 +215,6 @@ Use one of the location classes from `tabsdatak.conn.starrocks`:
 Tabsdata must be able to upload the staged files, and StarRocks must be able to read them. For GCS, both credential types are required: uploads use the native GCS API, while StarRocks reads through the S3-compatible endpoint.
 
 Each location accepts `base_path`, which defaults to `/`, and an optional `cfg` dictionary for storage-client configuration. The keys are listed in [Object Store Options](https://docs.tabsdata.com/developer/guide/connectors/object-store-options). A non-root `base_path` starts with `/`, has no trailing `/`, and contains no empty path segments.
-
-#### `entity_whitelist`
-
-A YAML list of regular expressions, not a comma-separated string. It is checked to be a list of valid regular expressions, but it has no effect yet. Leave it out.
 
 #### `conn_cfg`
 

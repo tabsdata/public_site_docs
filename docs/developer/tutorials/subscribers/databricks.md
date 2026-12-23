@@ -65,7 +65,7 @@ spec:
 
 Fill in the workspace URL, token, volume, and warehouse.
 
-If Tabsdata runs on Kubernetes or in Snowflake, use an external volume and set `staging` too. See [Staging](https://docs.tabsdata.com/developer/guide/destinations/databricks#staging-2) on the Databricks page.
+If Tabsdata runs on Kubernetes or in Snowflake, use an external volume and set `staging` too. See [Staging](https://docs.tabsdata.com/developer/guide/destinations/databricks#staging) on the Databricks page.
 
 Credentials are written as `secret:<value>`, a literal secret. The CLI strips the value out of the document before it reaches the server and stores it separately, so the file you keep on disk is the only place the plain value ever appears. Reads return the secret's name, never its value. See [Connections](https://docs.tabsdata.com/developer/guide/connections) for the full syntax.
 

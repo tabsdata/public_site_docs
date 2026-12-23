@@ -234,7 +234,7 @@ parameter
 
 `base_path`stroptionaldefault: /
 
-Base path within the bucket. Every path in `GCSSrc` is relative to it. Must start with `/`, cannot end with `/`, cannot contain empty path segments.
+Base path within the bucket. Must start with `/`, cannot end with `/`, cannot contain empty path segments.
 
 parameter
 

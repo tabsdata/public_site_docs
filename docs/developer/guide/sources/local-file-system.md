@@ -57,17 +57,13 @@ spec:
     tdk connection template --type local-file-in --file conn-local-in.yaml
     ```
     
-2.  Edit the file with your directory. Fill in the following fields:
-    
-    -   `base_path`: absolute path of the directory the publisher reads from. Optional, defaults to `/`.
-    -   `conn_cfg`: connector configuration overrides. Optional. See [`conn_cfg`](#conn_cfg).
-3.  Validate the connection details:
+2.  Validate the connection details:
     
     ```bash
     tdk connection validate --file conn-local-in.yaml
     ```
     
-4.  Create a new collection or update an existing collection to use the connection document:
+3.  Create a new collection or update an existing collection to use the connection document:
     
     ```bash
     # create a new collection
@@ -87,7 +83,7 @@ More on connections and collections
 -   `tdk connection validate` checks YAML syntax only. A missing directory or a permission error surfaces when the function runs.
 -   Creating a source or destination collection requires permission to manage the project.
 
-## Step 2: the local file system Publisher Setup
+## Step 2: Local File System Publisher Setup
 
 Once your connection is registered in Tabsdata, the next step is to make a Tabsdata publisher function. The publisher is where you specify the files you want to read and which Tabsdata tables you want to write them into.
 
@@ -180,7 +176,7 @@ parameter
 
 `base_path`stroptionaldefault: /
 
-Absolute path of the directory the publisher reads from. Every path in `LocalFileSrc` is relative to it. It can be a POSIX path (`/data/hr`) or a Windows drive path (`C:/data/hr`). It cannot end with a separator, other than a bare root, and cannot contain empty path segments. Accepts a plain string or a `secret:` value.
+Absolute path of the directory the publisher reads from. It can be a POSIX path (`/data/hr`) or a Windows drive path (`C:/data/hr`). It cannot end with a separator, other than a bare root, and cannot contain empty path segments. Accepts a plain string or a `secret:` value.
 
 parameter
 

@@ -76,7 +76,7 @@ spec:
     -   `uri`: SQLAlchemy-style URI, `mssql+pyodbc://host:port/database?driver=ODBC+Driver+18+for+SQL+Server`
     -   `credentials`: `user` and `password` of the MSSQL user
     -   `entity_whitelist`: regular expressions that narrow which tables the connection contributes to discovery. Optional.
-    -   `conn_cfg`: driver options forwarded to SQLAlchemy as `connect_args`. Optional. See [`conn_cfg`](#conn_cfg).
+    -   `conn_cfg`: keyword arguments of the `pyodbc` driver. Optional. See [`conn_cfg` keywords](#conn_cfg-keywords).
 3.  Validate the connection details:
     
     ```bash
@@ -238,7 +238,21 @@ parameter
 
 `conn_cfg`dictoptional
 
-Driver-side options forwarded to SQLAlchemy as `connect_args`.
+Keyword arguments of the `pyodbc` driver. See [`conn_cfg` keywords](#conn_cfg-keywords).
+
+#### `conn_cfg` keywords
+
+`conn_cfg` passes its keys to `pyodbc.connect`, the driver the connector uses. Apart from `timeout`, every key is added to the ODBC connection string as `key=value`. Use the connection string keywords of the Microsoft ODBC Driver 18 for SQL Server.
+
+| Key | Sets |
+| --- | --- |
+| `timeout` | Seconds to wait for the login. `0`, the default, uses the database's default timeout. |
+| `Encrypt` | `'yes'` (the driver's default), `'no'` or `'strict'`. |
+| `TrustServerCertificate` | `'yes'` accepts the server's certificate without checking it. Defaults to `'no'`. |
+| `HostNameInCertificate` | Host name the server's certificate must carry, when it differs from the host in `uri`. |
+| `MultiSubnetFailover` | `'yes'` for an Always On availability group listener whose replicas are in several subnets. |
+
+The other keywords are listed in [Microsoft's connection string keywords](https://learn.microsoft.com/en-us/sql/connect/odbc/dsn-connection-string-attribute).
 
 ### Publisher function
 

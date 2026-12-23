@@ -255,8 +255,6 @@ python-oracledb connection keywords: timeouts, retries, keepalive and session se
 | `program` | `str` | Path of the Python executable | Program name Oracle Database records for the session. |
 | `edition` | `str` | Not set | Edition the session uses, for edition-based redefinition. |
 
-`protocol` has no effect. The connect descriptor built from `uri` always uses TCP.
-
 ### Publisher function
 
 publish\_world.py
