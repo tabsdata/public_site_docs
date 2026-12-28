@@ -4,68 +4,32 @@
 
 Source: https://docs.tabsdata.com/server-admin/create
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-After [initializing](https://docs.tabsdata.com/server-admin/initialize) a server, `tdkserver create` builds an instance from the config folder that [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize) produced.
-
-Step 1Set the LLM API key
-
-`tdkserver create` builds the aiagent pod, so the LLM key has to be in the environment before running it, not before [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize):
-
--   Anthropic
--   OpenAI
-
-```bash
-export ANTHROPIC_KEY="sk-ant-..."
-```
-
-```bash
-export OPENAI_KEY="sk-..."
-```
-
-Step 2Create an instance
+`tdkserver create` builds a Tabsdata instance from the configuration folder that [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize) wrote. `--instance` names that folder.
 
 ```bash
 tdkserver create --instance myinstance
 ```
 
-A server's name is unique and is used internally for identification. The name provided to `--instance` is used to find the config folder created during initialization.
-
-Step 3Check the instance was created
+The instance is created stopped. `tdkserver list` shows it with its state and status.
 
 ```bash
 tdkserver list
 ```
 
-Output
-
-```
-Instances
-┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
-│ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
-├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.0.2   │ created │ Stopped │ 2457            │ 2460          │ http://localhost:2457 │
-└──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
-```
-
-The instance appears with its name and state. It is not running yet.
-
 ## Ports
 
-Every service in the instance takes a port, assigned sequentially from a single base value. `--port` sets that base, defaulting to `2457`:
+Every service of the instance takes a port, numbered up from one base port. `--port` sets the base port. It defaults to `2457`.
 
 ```bash
 tdkserver create --instance myinstance --port 3000
 ```
 
+note
+
 Two instances on one machine need base ports far enough apart that their ranges do not overlap.
 
-## What to do next
+## Next
 
-[Start a Server](https://docs.tabsdata.com/server-admin/start). The instance keeps its configuration across stops and starts, so creating it is a one-time step.
+[Start a Server](https://docs.tabsdata.com/server-admin/start). An instance keeps its configuration across stops and starts. It is created once.
 
-See [`tdkserver create`](https://docs.tabsdata.com/cli/tdkserver/create) for the full option list.
+See [`tdkserver create`](https://docs.tabsdata.com/cli/tdkserver/create) for every option.

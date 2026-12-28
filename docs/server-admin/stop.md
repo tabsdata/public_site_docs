@@ -4,50 +4,28 @@
 
 Source: https://docs.tabsdata.com/server-admin/stop
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-[Create a Server](https://docs.tabsdata.com/server-admin/create)
-
-[Start a Server](https://docs.tabsdata.com/server-admin/start)
-
-`tdkserver stop` shuts down a running instance's services and leaves everything else in place. The instance stays registered, its configuration is untouched, and the tables and function code it holds survive, so a later [start](https://docs.tabsdata.com/server-admin/start) picks up where the stop left off.
-
-Step 1Stop the instance
+`tdkserver stop` stops the services of a running instance. The instance keeps its configuration, tables and function code. [`tdkserver start`](https://docs.tabsdata.com/server-admin/start) brings it back up.
 
 ```bash
 tdkserver stop --instance myinstance
 ```
 
-The command prints the values it resolved and waits for confirmation. Pass `--yes` to skip the prompt.
+The command shows the values it resolved and asks for confirmation. `--yes` skips the prompt.
 
-Step 2Confirm it stopped
+caution
 
-```bash
-tdkserver status --instance myinstance
-```
-
-## Running functions
-
-Stopping the server stops its workers with it, so a function run in flight does not finish. Nothing partial is committed: a run only commits when every function in its execution plan succeeds, so an interrupted run leaves the tables at the version they held beforehand. Check for active work before stopping:
+Stopping the instance stops its workers. A function run in progress does not finish. Its tables keep the version they had before the run. To check for runs in progress first:
 
 ```bash
 tdk fnrun list --status running
 ```
 
-## Picking up a configuration change
+## Restart
 
-A configuration edit reaches a running instance through a restart rather than a stop:
+`tdkserver restart` stops and starts an instance in one command, such as after a configuration change:
 
 ```bash
 tdkserver restart --instance myinstance
 ```
 
-## What to do next
-
-[Start a Server](https://docs.tabsdata.com/server-admin/start) to bring the same instance back up, or [Delete a Server](https://docs.tabsdata.com/server-admin/delete) to discard it.
-
-See [`tdkserver stop`](https://docs.tabsdata.com/cli/tdkserver/stop) for the full option list.
+See [`tdkserver stop`](https://docs.tabsdata.com/cli/tdkserver/stop) and [`tdkserver restart`](https://docs.tabsdata.com/cli/tdkserver/restart) for every option.

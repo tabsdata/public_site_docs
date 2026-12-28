@@ -4,57 +4,38 @@
 
 Source: https://docs.tabsdata.com/server-admin/initialize
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-`tdkserver init` produces an editable config folder for a Tabsdata instance within `~/.tabsdata`, pre-filled with default values.
-
-### Initialize an instance
+`tdkserver init` writes the configuration folder of a new Tabsdata instance, filled with default values. Edit the files before you create the instance.
 
 ```bash
 tdkserver init --instance myinstance --provider kminus
 ```
 
-Output
+The folder is `~/.tabsdata/instances/myinstance/`. The configuration files to edit are under its `init/input` folder.
 
-```
-About to initialize tabsdata instance:
-- instance.....: myinstance
-- provider.....: kminus
-- log level....: debug (default)
-Proceed with the initialization? [y/yes/n/no]: y
-▶ Creating tabsdata instance folder                                                                                            
-✔ Created tabsdata instance folder at ~/.tabsdata/instances/myinstance (0s)                               
-▶ Initializing tabsdata templates                                                                                            
-✔ Initialized tabsdata templates in ~/.tabsdata/instances/myinstance/init/input (0s)                      
-▶ Writing tabsdata instance settings                                                                                           
-✔ Wrote tabsdata instance settings (0s)                                                                                       
-Initialized tabsdata instance 'myinstance'.
-- state........: initialized
-- version......: 2.0.0
-- log level....: debug
-- provider.....: kminus
-- instance name: myinstance
-- kubeconfig...: ~/.tabsdata/instances/myinstance/cluster/config/kubeconfig.yaml
-- namespace....: default
+Values can also be set on the command line with `--config`, such as the LLM key of the instance's AI agent:
 
-╭─────────────────────────────────────────────────────────────────────╮
-│ Inspect and edit the config in the instance's init folder, then run │
-│ 'tdkserver create --instance myinstance' to create the instance.    │
-╰─────────────────────────────────────────────────────────────────────╯
+-   Anthropic
+-   OpenAI
+
+```bash
+export ANTHROPIC_KEY=<key>
+tdkserver init --instance myinstance --provider kminus --config anthropic-key=env:ANTHROPIC_KEY
 ```
 
-The config folder is written to `~/.tabsdata/instances/myinstance/`.
+```bash
+export OPENAI_KEY=<key>
+tdkserver init --instance myinstance --provider kminus --config openai-key=env:OPENAI_KEY
+```
 
-The default configuration is what is used by `tdkserver quickstart` which bundles initializing, creating, and starting a server
+`tdkserver init` takes the same `--provider`, `--config` and `--requirements` options as `tdkserver quickstart`. See [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart#options).
 
-## What to do next
+## Next
 
-1.  Edit the config files the command produced, if you need to change anything.
-2.  [Create a Server](https://docs.tabsdata.com/server-admin/create) using the config
-3.  [Start a Server](https://docs.tabsdata.com/server-admin/start).
+1.  [Create a Server](https://docs.tabsdata.com/server-admin/create) from the configuration folder.
+2.  [Start a Server](https://docs.tabsdata.com/server-admin/start).
 
-To accept the defaults and get all three in one command, use [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart) instead.
+note
 
-Deploying on AWS EKS starts here too, with values for the database, storage and cluster. See [Install Tabsdata on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install).
+For AWS EKS, the database, storage and cluster values are set at this step. See [Install Tabsdata on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install).
+
+See [`tdkserver init`](https://docs.tabsdata.com/cli/tdkserver/init) for every option.

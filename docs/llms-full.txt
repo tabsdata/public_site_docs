@@ -53957,15 +53957,13 @@ Set values based on actual component footprints and confirm node pools can satis
 
 Source: https://docs.tabsdata.com/server-admin/quickstart
 
-Before you begin
+`tdkserver quickstart` initializes, creates and starts a Tabsdata instance in one command, with the default configuration. It takes about 30 seconds.
 
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
+```bash
+tdkserver quickstart
+```
 
-`tdkserver quickstart` bundles [initializing](https://docs.tabsdata.com/server-admin/initialize), [creating](https://docs.tabsdata.com/server-admin/create), and [starting](https://docs.tabsdata.com/server-admin/start) a Tabsdata server into a single command, using a default configuration for compute and storage.
-
-### Start the Tabsdata server
-
-`tdkserver quickstart` initializes and deploys a Tabsdata Instance. The command should take around 30 seconds to fully execute.
+Pass the LLM key of the instance's AI agent with `--config`:
 
 -   Anthropic
 -   OpenAI
@@ -53980,135 +53978,62 @@ export OPENAI_KEY=<key>
 tdkserver quickstart --config openai-key=env:OPENAI_KEY
 ```
 
-note
-
-If you plan to use the MySQL connector with a `mysql+mysqlconnector://` URI, it needs the `mysql-connector-python` driver, which Tabsdata cannot redistribute. Pass it in a requirements file with `--requirements` when you create the instance. `tdkserver quickstart` and `tdkserver init` both take it. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers):
-
-```bash
-tdkserver quickstart --requirements <REQS_FILE>
-```
-
-To add it to an instance that already exists, use `tdkserver venv update`. Its `--name` takes a comma-separated list of virtual environments. Leave it out to update all of them:
-
-```bash
-tdkserver venv update --instance <TABSDATA_INSTANCE> --name fn,ag --requirements <REQS_FILE>
-```
-
-### Check Tabsdata server status
-
-View all your Tabsdata Instances
-
-```bash
-tdkserver list
-```
-
-Output
-
-```
-Instances
-┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
-│ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
-├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.0.2   │ created │ Running │ 2457            │ 2460          │ http://localhost:2457 │
-└──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
-```
-
-View the status of the Tabsdata Instance you just deployed.
-
-```bash
-tdkserver status
-```
-
-Output
-
-```
-Deployments
-┌──────────────────────┬─────────┬───────┬─────┐
-│ Name                 │ Status  │ Ready │ Age │
-├──────────────────────┼─────────┼───────┼─────┤
-│ srv-aiagent          │ Running │ 1/1   │ 1m  │
-│ srv-aitdk            │ Running │ 1/1   │ 1m  │
-│ srv-apiserver        │ Running │ 1/1   │ 1m  │
-│ srv-catalog-classify │ Running │ 1/1   │ 1m  │
-│ srv-database         │ Running │ 1/1   │ 1m  │
-│ srv-embedder         │ Running │ 1/1   │ 1m  │
-└──────────────────────┴─────────┴───────┴─────┘
-
-Pods
-┌───────────────────────────────────────┬─────────┬───────┬─────┐
-│ Name                                  │ Status  │ Ready │ Age │
-├───────────────────────────────────────┼─────────┼───────┼─────┤
-│ srv-aiagent-6c9697fcc4-2wl6n          │ Running │ 1/1   │ 1m  │
-│ srv-aitdk-6b8b6764c-8wlzt             │ Running │ 1/1   │ 1m  │
-│ srv-apiserver-597b4799cf-x6btf        │ Running │ 1/1   │ 1m  │
-│ srv-catalog-classify-587769cd89-cnr8d │ Running │ 1/1   │ 1m  │
-│ srv-database-8448f99777-8tsbj         │ Running │ 1/1   │ 1m  │
-│ srv-embedder-5d7b9bcc7c-xg977         │ Running │ 1/1   │ 1m  │
-└───────────────────────────────────────┴─────────┴───────┴─────┘
-
-CronJobs
-No rows found.
-
-Jobs
-┌────────────────┬──────────┬─────────────┬─────┐
-│ Name           │ Status   │ Completions │ Age │
-├────────────────┼──────────┼─────────────┼─────┤
-│ ini-inspector  │ Complete │ 1/1         │ 1m  │
-│ ini-venvloader │ Complete │ 1/1         │ 1m  │
-└────────────────┴──────────┴─────────────┴─────┘
-```
-
-tip
-
-`tdkserver` commands usually require an `--instance` flag that specifies the specific instance you want to interact with. If no `--instance` flag is passed, Tabsdata defaults the instance name to `tabsdata`
-
-### Log in
+Then log in. The UI is at [http://localhost:2457/login](http://localhost:2457/login).
 
 ```bash
 tdk login --server localhost --user admin --password tabsdata
 ```
 
-Or access the UI at [http://localhost:2457/login](http://localhost:2457/login)
-
-## What is Quickstart
-
-`quickstart` bundles initializing, creating, and running a server using a default configuration. For custom deployment, do [Initialize a Server](https://docs.tabsdata.com/server-admin/initialize), [Create a Server](https://docs.tabsdata.com/server-admin/create), and [Start a Server](https://docs.tabsdata.com/server-admin/start).
-
-## Settings and cloud providers
-
-`--config` sets a value of the instance configuration, as `ADDRESS=VALUE` or `@FILE`, and can be repeated. A value that starts with `env:` is read from an environment variable. Every setting is checked before the instance folder is created.
+## Check the instance
 
 ```bash
+# every instance on this machine, with its state, status and URL
+tdkserver list
+
+# the running workloads of an instance
+tdkserver status --instance tabsdata
+```
+
+tip
+
+Every `tdkserver` command that acts on an instance takes `--instance`. Without it, the instance is `tabsdata`.
+
+## Options
+
+| Option | Use |
+| --- | --- |
+| `--instance` | Name of the instance. Defaults to `tabsdata`. |
+| `--provider` | Where the instance runs: `kminus` for this machine, or `eks`, `aks` or `gke` for a cloud cluster. A cloud provider also needs `--kubeconfig`, `--context` or `--current`. |
+| `--port` | First port of the instance's services. The others follow it. Defaults to `2457`. |
+| `--config` | Sets a value of the instance configuration, as `ADDRESS=VALUE` or `@FILE`. Repeat it for several values. A value that starts with `env:` is read from an environment variable. |
+| `--requirements` | A pip requirements file with packages to add to every virtual environment of the instance, such as a database driver. See [Installing Third-Party Database Drivers](https://docs.tabsdata.com/server-admin/third-party-database-drivers). |
+| `--fill` | Opens the provider's configuration stub in an editor before anything is created. Needs an interactive terminal. |
+| `--yes` | Skips the confirmation prompt. |
+
+```bash
+# more memory for the service pod
 tdkserver quickstart --config tabsdata:pods.service.resources.memory=8Gi
-```
 
-A custom Python package index is set the same way:
-
-```bash
+# a custom Python package index
 tdkserver quickstart --config tabsdata:pods.global.envs.UV_INDEX=http://localhost:8000/+simple
-```
 
-`--provider` takes `kminus`, `eks`, `aks` or `gke`. Without it, `quickstart` uses the provider set for the session with `tdkserver set`, and falls back to `kminus`. A cloud provider needs one of `--kubeconfig`, `--context` or `--current`.
-
-`--fill` opens the provider's configuration stub in an editor in the terminal before anything is created. `Ctrl+Q` saves and continues, `Ctrl+S` saves, and `Esc` cancels. The filled stub is kept in `<instance>/init/fill/stub.yaml`.
-
-```bash
+# a GKE cluster, with the configuration filled in an editor first
 tdkserver quickstart --provider gke --current --fill
-```
 
-`--fill` needs an interactive terminal. For an unattended install, copy the stubs into the Tabsdata home folder with `tdkserver stubs`, fill one in, and pass it with `--config @FILE`:
-
-```bash
+# a GKE cluster, unattended, from a filled stub
 tdkserver stubs
-```
-
-```bash
 tdkserver quickstart --provider gke --context my-gke-context --config @settings.yaml --yes
 ```
 
-If `quickstart` fails on a new instance, the partial instance is moved to trash. A `kminus` instance is stopped first, and a cloud instance has its cluster resources deleted first.
+`tdkserver stubs` copies the configuration stubs of every provider into the Tabsdata home folder. Fill one in and pass it with `--config @FILE`.
 
-`--anthropic-key`, `--openai-key` and `--uv-index` still work, with a deprecation warning, and are converted into the matching `--config` setting. See [`tdkserver quickstart`](https://docs.tabsdata.com/cli/tdkserver/quickstart) for every option.
+note
+
+If `quickstart` fails, the partial instance is moved to the trash.
+
+To set the configuration yourself before the instance is created, run the three steps one at a time: [Initialize a Server](https://docs.tabsdata.com/server-admin/initialize), [Create a Server](https://docs.tabsdata.com/server-admin/create) and [Start a Server](https://docs.tabsdata.com/server-admin/start).
+
+See [`tdkserver quickstart`](https://docs.tabsdata.com/cli/tdkserver/quickstart) for every option.
 
 ---
 
@@ -54118,60 +54043,41 @@ If `quickstart` fails on a new instance, the partial instance is moved to trash.
 
 Source: https://docs.tabsdata.com/server-admin/initialize
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-`tdkserver init` produces an editable config folder for a Tabsdata instance within `~/.tabsdata`, pre-filled with default values.
-
-### Initialize an instance
+`tdkserver init` writes the configuration folder of a new Tabsdata instance, filled with default values. Edit the files before you create the instance.
 
 ```bash
 tdkserver init --instance myinstance --provider kminus
 ```
 
-Output
+The folder is `~/.tabsdata/instances/myinstance/`. The configuration files to edit are under its `init/input` folder.
 
-```
-About to initialize tabsdata instance:
-- instance.....: myinstance
-- provider.....: kminus
-- log level....: debug (default)
-Proceed with the initialization? [y/yes/n/no]: y
-▶ Creating tabsdata instance folder                                                                                            
-✔ Created tabsdata instance folder at ~/.tabsdata/instances/myinstance (0s)                               
-▶ Initializing tabsdata templates                                                                                            
-✔ Initialized tabsdata templates in ~/.tabsdata/instances/myinstance/init/input (0s)                      
-▶ Writing tabsdata instance settings                                                                                           
-✔ Wrote tabsdata instance settings (0s)                                                                                       
-Initialized tabsdata instance 'myinstance'.
-- state........: initialized
-- version......: 2.0.0
-- log level....: debug
-- provider.....: kminus
-- instance name: myinstance
-- kubeconfig...: ~/.tabsdata/instances/myinstance/cluster/config/kubeconfig.yaml
-- namespace....: default
+Values can also be set on the command line with `--config`, such as the LLM key of the instance's AI agent:
 
-╭─────────────────────────────────────────────────────────────────────╮
-│ Inspect and edit the config in the instance's init folder, then run │
-│ 'tdkserver create --instance myinstance' to create the instance.    │
-╰─────────────────────────────────────────────────────────────────────╯
+-   Anthropic
+-   OpenAI
+
+```bash
+export ANTHROPIC_KEY=<key>
+tdkserver init --instance myinstance --provider kminus --config anthropic-key=env:ANTHROPIC_KEY
 ```
 
-The config folder is written to `~/.tabsdata/instances/myinstance/`.
+```bash
+export OPENAI_KEY=<key>
+tdkserver init --instance myinstance --provider kminus --config openai-key=env:OPENAI_KEY
+```
 
-The default configuration is what is used by `tdkserver quickstart` which bundles initializing, creating, and starting a server
+`tdkserver init` takes the same `--provider`, `--config` and `--requirements` options as `tdkserver quickstart`. See [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart#options).
 
-## What to do next
+## Next
 
-1.  Edit the config files the command produced, if you need to change anything.
-2.  [Create a Server](https://docs.tabsdata.com/server-admin/create) using the config
-3.  [Start a Server](https://docs.tabsdata.com/server-admin/start).
+1.  [Create a Server](https://docs.tabsdata.com/server-admin/create) from the configuration folder.
+2.  [Start a Server](https://docs.tabsdata.com/server-admin/start).
 
-To accept the defaults and get all three in one command, use [Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart) instead.
+note
 
-Deploying on AWS EKS starts here too, with values for the database, storage and cluster. See [Install Tabsdata on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install).
+For AWS EKS, the database, storage and cluster values are set at this step. See [Install Tabsdata on AWS EKS](https://docs.tabsdata.com/server-admin/eks-install).
+
+See [`tdkserver init`](https://docs.tabsdata.com/cli/tdkserver/init) for every option.
 
 ---
 
@@ -54181,71 +54087,35 @@ Deploying on AWS EKS starts here too, with values for the database, storage and 
 
 Source: https://docs.tabsdata.com/server-admin/create
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-After [initializing](https://docs.tabsdata.com/server-admin/initialize) a server, `tdkserver create` builds an instance from the config folder that [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize) produced.
-
-Step 1Set the LLM API key
-
-`tdkserver create` builds the aiagent pod, so the LLM key has to be in the environment before running it, not before [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize):
-
--   Anthropic
--   OpenAI
-
-```bash
-export ANTHROPIC_KEY="sk-ant-..."
-```
-
-```bash
-export OPENAI_KEY="sk-..."
-```
-
-Step 2Create an instance
+`tdkserver create` builds a Tabsdata instance from the configuration folder that [`tdkserver init`](https://docs.tabsdata.com/server-admin/initialize) wrote. `--instance` names that folder.
 
 ```bash
 tdkserver create --instance myinstance
 ```
 
-A server's name is unique and is used internally for identification. The name provided to `--instance` is used to find the config folder created during initialization.
-
-Step 3Check the instance was created
+The instance is created stopped. `tdkserver list` shows it with its state and status.
 
 ```bash
 tdkserver list
 ```
 
-Output
-
-```
-Instances
-┌──────────┬──────────────────────────────────────────────────┬──────────┬─────────┬─────────┬─────────┬─────────────────┬───────────────┬───────────────────────┐
-│ Name     │ Folder                                           │ Provider │ Version │ State   │ Status  │ API Server Port │ Database Port │ API Server URL        │
-├──────────┼──────────────────────────────────────────────────┼──────────┼─────────┼─────────┼─────────┼─────────────────┼───────────────┼───────────────────────┤
-│ tabsdata │ ~/.tabsdata/instances/tabsdata                   │ kminus   │ 2.0.2   │ created │ Stopped │ 2457            │ 2460          │ http://localhost:2457 │
-└──────────┴──────────────────────────────────────────────────┴──────────┴─────────┴─────────┴─────────┴─────────────────┴───────────────┴───────────────────────┘
-```
-
-The instance appears with its name and state. It is not running yet.
-
 ## Ports
 
-Every service in the instance takes a port, assigned sequentially from a single base value. `--port` sets that base, defaulting to `2457`:
+Every service of the instance takes a port, numbered up from one base port. `--port` sets the base port. It defaults to `2457`.
 
 ```bash
 tdkserver create --instance myinstance --port 3000
 ```
 
+note
+
 Two instances on one machine need base ports far enough apart that their ranges do not overlap.
 
-## What to do next
+## Next
 
-[Start a Server](https://docs.tabsdata.com/server-admin/start). The instance keeps its configuration across stops and starts, so creating it is a one-time step.
+[Start a Server](https://docs.tabsdata.com/server-admin/start). An instance keeps its configuration across stops and starts. It is created once.
 
-See [`tdkserver create`](https://docs.tabsdata.com/cli/tdkserver/create) for the full option list.
+See [`tdkserver create`](https://docs.tabsdata.com/cli/tdkserver/create) for every option.
 
 ---
 
@@ -54255,21 +54125,20 @@ See [`tdkserver create`](https://docs.tabsdata.com/cli/tdkserver/create) for the
 
 Source: https://docs.tabsdata.com/server-admin/start
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-[Create a Server](https://docs.tabsdata.com/server-admin/create)
-
-`tdkserver start` brings up the services of an instance that [`tdkserver create`](https://docs.tabsdata.com/server-admin/create) already built. Until the instance is running, `tdk` has nothing to connect to.
-
-Step 1Start an instance
+`tdkserver start` starts the services of an instance that [`tdkserver create`](https://docs.tabsdata.com/server-admin/create) built, or that was stopped.
 
 ```bash
 tdkserver start --instance myinstance
 ```
+
+Check that its workloads are running, then log in:
+
+```bash
+tdkserver status --instance myinstance
+tdk login --server localhost --user admin --password tabsdata
+```
+
+See [`tdkserver start`](https://docs.tabsdata.com/cli/tdkserver/start) for every option.
 
 ---
 
@@ -54279,53 +54148,31 @@ tdkserver start --instance myinstance
 
 Source: https://docs.tabsdata.com/server-admin/stop
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-[Create a Server](https://docs.tabsdata.com/server-admin/create)
-
-[Start a Server](https://docs.tabsdata.com/server-admin/start)
-
-`tdkserver stop` shuts down a running instance's services and leaves everything else in place. The instance stays registered, its configuration is untouched, and the tables and function code it holds survive, so a later [start](https://docs.tabsdata.com/server-admin/start) picks up where the stop left off.
-
-Step 1Stop the instance
+`tdkserver stop` stops the services of a running instance. The instance keeps its configuration, tables and function code. [`tdkserver start`](https://docs.tabsdata.com/server-admin/start) brings it back up.
 
 ```bash
 tdkserver stop --instance myinstance
 ```
 
-The command prints the values it resolved and waits for confirmation. Pass `--yes` to skip the prompt.
+The command shows the values it resolved and asks for confirmation. `--yes` skips the prompt.
 
-Step 2Confirm it stopped
+caution
 
-```bash
-tdkserver status --instance myinstance
-```
-
-## Running functions
-
-Stopping the server stops its workers with it, so a function run in flight does not finish. Nothing partial is committed: a run only commits when every function in its execution plan succeeds, so an interrupted run leaves the tables at the version they held beforehand. Check for active work before stopping:
+Stopping the instance stops its workers. A function run in progress does not finish. Its tables keep the version they had before the run. To check for runs in progress first:
 
 ```bash
 tdk fnrun list --status running
 ```
 
-## Picking up a configuration change
+## Restart
 
-A configuration edit reaches a running instance through a restart rather than a stop:
+`tdkserver restart` stops and starts an instance in one command, such as after a configuration change:
 
 ```bash
 tdkserver restart --instance myinstance
 ```
 
-## What to do next
-
-[Start a Server](https://docs.tabsdata.com/server-admin/start) to bring the same instance back up, or [Delete a Server](https://docs.tabsdata.com/server-admin/delete) to discard it.
-
-See [`tdkserver stop`](https://docs.tabsdata.com/cli/tdkserver/stop) for the full option list.
+See [`tdkserver stop`](https://docs.tabsdata.com/cli/tdkserver/stop) and [`tdkserver restart`](https://docs.tabsdata.com/cli/tdkserver/restart) for every option.
 
 ---
 
@@ -54335,52 +54182,24 @@ See [`tdkserver stop`](https://docs.tabsdata.com/cli/tdkserver/stop) for the ful
 
 Source: https://docs.tabsdata.com/server-admin/delete
 
-Before you begin
-
-[Install Tabsdata](https://docs.tabsdata.com/server-admin/install)
-
-[Initialize a Server](https://docs.tabsdata.com/server-admin/initialize)
-
-[Create a Server](https://docs.tabsdata.com/server-admin/create)
-
-[Start a Server](https://docs.tabsdata.com/server-admin/start)
-
-[Stop a Server](https://docs.tabsdata.com/server-admin/stop)
-
 warning
 
-Trashing an instance discards everything it holds: the projects inside it, the tables and every version of their data, the registered function code, and the execution history. This cannot be reversed.
+Deleting an instance removes everything it holds: its projects, tables and every version of their data, function code and execution history. To keep a table, write it to an external system with a subscriber first. See [Subscribers](https://docs.tabsdata.com/guide/functions/subscribers).
 
-`tdkserver trash` removes a local kminus instance and its data. The command is `trash` rather than `delete`, and it applies to local kminus instances. An EKS deployment is torn down through its own uninstall path instead.
-
-Step 1Stop the instance
-
-```bash
-tdkserver stop --instance myinstance
-```
-
-Step 2Trash the instance
+`tdkserver trash` removes an instance that runs on this machine. It stops the instance if it is running, then moves the instance folder to the trash.
 
 ```bash
 tdkserver trash --instance myinstance
 ```
 
-The command prints a summary of what it is about to discard and waits for confirmation. Read the instance name in that summary before agreeing to it, since there is nothing to recover afterward.
-
-Step 3Confirm the instance is gone
+`tdkserver delete` deletes the resources of an instance. With `--trash true`, it also moves the instance folder to the trash.
 
 ```bash
-tdkserver list
+tdkserver delete --instance myinstance --trash true
 ```
 
-The instance no longer appears, and its name is free for reuse.
+Both commands show what they are about to remove and ask for confirmation. Check the instance name before you confirm.
 
-## Keeping the data
+`tdkserver list` no longer shows the instance. Its name can be used again.
 
-Nothing in the instance survives the trash, so anything worth keeping has to leave the server first. A subscriber writes a table out to an external system, which is the supported way to get data off an instance. See [Subscribers](https://docs.tabsdata.com/guide/functions/subscribers).
-
-## What to do next
-
-[Quickstart a Server](https://docs.tabsdata.com/server-admin/quickstart) for a fresh instance with default configuration, or [Initialize a Server](https://docs.tabsdata.com/server-admin/initialize) to set the configuration yourself.
-
-See [`tdkserver trash`](https://docs.tabsdata.com/cli/tdkserver/trash) for the full option list.
+See [`tdkserver trash`](https://docs.tabsdata.com/cli/tdkserver/trash) and [`tdkserver delete`](https://docs.tabsdata.com/cli/tdkserver/delete) for every option.
