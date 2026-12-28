@@ -79,19 +79,19 @@ python -m venv .venv
 -   uv
 
 ```bash
-pip install tabsdata
+pip install tabsdata==2.6.0
 ```
 
 ```bash
-uv pip install tabsdata
+uv pip install tabsdata==2.6.0
 ```
 
 Yanked dependencies
 
-uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata==2.6.0` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
 
 ```bash
-uv pip install tabsdata <package>==<version>
+uv pip install tabsdata==2.6.0 <package>==<version>
 ```
 
 Where the server runs

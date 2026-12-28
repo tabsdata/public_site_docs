@@ -11,7 +11,7 @@ You can use this built-in Tabsdata subscriber to write to Unity-Catalog managed 
 To work with the Databricks connector you are required to install the dependencies separately. This is to manage the size of the core package. Please run the following command in your terminal to install the dependencies.
 
 ```bash
-$ pip install 'tabsdata[databricks]'
+$ pip install 'tabsdata[databricks]==2.6.0'
 ```
 
 ## Example (Subscriber - Databricks)

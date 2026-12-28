@@ -97,4 +97,4 @@ On the next run `$lastModified` takes the highest `SystemModStamp` already read 
 
 Deleted rows are invisible to that comparison, since a deleted row stops appearing instead of getting a newer timestamp. Ask for `include_deleted` when the pipeline needs to know that a row went away.
 
-The connector ships separately from the core package, so `pip install 'tabsdata[salesforce]'` has to have run in the environment the server uses.
+The connector ships separately from the core package, so `pip install 'tabsdata[salesforce]==2.6.0'` has to have run in the environment the server uses.

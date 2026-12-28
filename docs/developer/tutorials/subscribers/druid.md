@@ -15,7 +15,7 @@ Each entry in `tables` takes one input table, in order, and writes it to that de
 The connector ships separately from the core package:
 
 ```bash
-pip install 'tabsdata[druid]'
+pip install 'tabsdata[druid]==2.6.0'
 ```
 
 What you’ll do

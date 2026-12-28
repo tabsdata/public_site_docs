@@ -115,21 +115,21 @@ From a machine with AKS cluster access, create a Python virtual environment and 
 **Using pip:**
 
 ```text
-pip install tabsdata
+pip install tabsdata==2.6.0
 ```
 
 **Using uv:**
 
 ```text
-uv pip install tabsdata
+uv pip install tabsdata==2.6.0
 ```
 
 Yanked dependencies
 
-uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
+uv does not install a yanked package version unless the command names that version. If one of Tabsdata's dependencies was yanked from PyPI after that Tabsdata version was released, `uv pip install tabsdata==2.6.0` fails with `No solution found`. Install with `pip install` instead. You can also add the yanked version to the uv command:
 
 ```bash
-uv pip install tabsdata <package>==<version>
+uv pip install tabsdata==2.6.0 <package>==<version>
 ```
 
 **Note:** The MySQL connector, for `mysql+mysqlconnector://` URIs only, and the SQL Server connector require a database driver that Tabsdata cannot redistribute. See "Installing Third-Party Database Drivers" if needed before proceeding.

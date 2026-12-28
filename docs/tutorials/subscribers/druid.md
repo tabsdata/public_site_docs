@@ -97,4 +97,4 @@ Input tables are written as `collection/table`, since a subscriber reads from co
 
 Without `trigger_by`, the subscriber runs whenever any of its input tables gets a new commit, so an export stays current without a schedule.
 
-The connector ships separately from the core package, so `pip install 'tabsdata[druid]'` has to have run in the environment the server uses.
+The connector ships separately from the core package, so `pip install 'tabsdata[druid]==2.6.0'` has to have run in the environment the server uses.

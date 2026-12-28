@@ -13,6 +13,26 @@ Source: https://docs.tabsdata.com/release-notes
 
 -   UI: Several improvements to navigation and discovery. Immediate feedback on new data and schema changes, and easy navigation to cross reference what has changed over time.
 
+## Known Issues
+
+### Installing with uv installs 2.5.0 instead of 2.6.0
+
+`uv pip install tabsdata` installs Tabsdata 2.5.0, without a warning, and `uv pip install tabsdata==2.6.0` fails with `No solution found when resolving dependencies`.
+
+Tabsdata 2.6.0 requires `grpcio-tools` 1.82.0, which its maintainers withdrew (yanked) from PyPI. uv does not use a yanked version unless it is requested explicitly.
+
+**Workaround:** when installing with uv, specify both versions:
+
+```bash
+uv pip install "tabsdata==2.6.0" "grpcio-tools==1.82.0"
+```
+
+To check the installed version, run `tdk --version`.
+
+Installing with `pip install tabsdata` is not affected. pip installs 2.6.0 and shows a warning about the yanked `grpcio-tools` version, which you can ignore.
+
+Tabsdata 2.6.0 requires Python 3.12.13 or a later 3.12 release.
+
 ## Tabsdata 2.5.0 — December 8, 2026
 
 **New:**
