@@ -3782,6 +3782,366 @@ For inserts, updates, and deletes into Snowflake, BigQuery, or Databricks, see [
 
 ---
 
+# User-Defined Functions
+
+> How to compute new TableFrame columns with your own Python code, row by row or over batches of pyarrow arrays.
+
+Source: https://docs.tabsdata.com/guide/functions/udfs
+
+A **user-defined function** (UDF) is Python code that computes new columns of a `TableFrame` from columns it already has. It declares the columns it adds, each with a name and a data type. `TableFrame.udf` applies it inside any Tabsdata function, such as a transformer. Its output columns are appended to the frame.
+
+A UDF is for logic the TableFrame expressions do not cover, such as a call into a Python library. The classes and decorators are in `tabsdatak.tableframe.udf`. The data types are in `tabsdatak.tableframe.datatypes`.
+
+## Example
+
+enrich\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.datatypes import String
+from tabsdatak.tableframe.udf import on_element
+
+
+@on_element(("initial", String))
+def initial(customer: str | None) -> str | None:
+    return customer.strip()[:1].upper() if customer else None
+
+
+@transformer(input_tables=["orders"], output_tables=["orders_enriched"])
+def enrich_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders.udf("customer", initial)
+```
+
+`initial` reads the `customer` column of each row and returns the first letter in uppercase. `orders_enriched` has every column of `orders`, plus an `initial` column of type `String`.
+
+## Row by row or by batch
+
+A UDF computes its output with `on_element`, `on_batch` or both:
+
+-   `on_element` is called once per row. It receives one Python value per input column. A null arrives as `None`. It returns one value per output column.
+-   `on_batch` is called once per batch of rows. It receives one pyarrow array per input column. It returns one pyarrow array per output column, with exactly one value per input row.
+
+`on_batch` can use pyarrow compute functions, which work on a whole array at once. A UDF with only `on_element` gets an `on_batch` that calls it for each row. A UDF with both is run through its own `on_batch`.
+
+Each input array has the pyarrow array class of its column's data type. An `Int64` column arrives as a `pa.Int64Array`, a `Float64` column as a `pa.DoubleArray` and a `String` column as a `pa.LargeStringArray`.
+
+```python
+import pyarrow as pa
+import pyarrow.compute as pc
+from tabsdatak.tableframe.datatypes import Float64
+from tabsdatak.tableframe.udf import on_batch
+
+
+@on_batch(("line_total", Float64))
+def line_total(price: pa.DoubleArray, quantity: pa.Int64Array) -> pa.DoubleArray:
+    return pc.multiply(price, pc.cast(quantity, pa.float64()))
+```
+
+A batch holds an arbitrary slice of the rows. The output for a row must depend only on that row.
+
+## Writing a UDF
+
+A UDF is a decorated function or a class.
+
+### Decorators
+
+The `on_element` and `on_batch` decorators turn a function into a UDF. They take the output columns: one `(name, data type)` tuple, or a list of them. By default, the function receives each input as its own argument. With `signature="packed"`, it receives all of them in one list.
+
+With a single output column, the function can return the value or array alone. With several, it returns a list:
+
+```python
+from tabsdatak.tableframe.datatypes import Float64, String
+from tabsdatak.tableframe.udf import on_element
+
+
+@on_element([("ratio", Float64), ("label", String)])
+def ratio(numerator: int, denominator: int) -> list[float | str]:
+    return [numerator / denominator, f"{numerator}/{denominator}"]
+```
+
+Any callable works, including a lambda:
+
+```python
+from tabsdatak.tableframe.datatypes import String
+from tabsdatak.tableframe.udf import on_element
+
+upper = on_element(("upper", String))(lambda name: name.upper() if name else None)
+```
+
+### Classes
+
+A class subclasses `UDF` and calls `super().__init__` with its output columns. It implements `on_element`, `on_batch` or both. By default, a `UDF` receives its inputs together, in one list. `UDFUnpacked` receives each input as its own argument. `UDFPacked` makes the default explicit.
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.datatypes import Int64
+from tabsdatak.tableframe.udf import UDF
+
+
+class Bounds(UDF):
+    def __init__(self):
+        super().__init__([("low", Int64), ("high", Int64)])
+
+    def on_element(self, values: list[int]) -> list[int]:
+        return [min(values), max(values)]
+
+
+@transformer(input_tables=["bids"], output_tables=["bid_bounds"])
+def bid_bounds(bids: TableFrameSpec) -> TableFrameSpec:
+    return bids.udf(["first_bid", "last_bid"], Bounds())
+```
+
+`bid_bounds` adds a `low` and a `high` column to the rows of `bids`.
+
+A class can implement both methods: `on_batch` does the work, and `on_element` can be called by hand to check a single row.
+
+## Applying a UDF
+
+`TableFrame.udf(on, function)` takes the input columns and the UDF. `on` is a column name, an expression, or a list of them. The UDF reads only those columns. Its output columns are appended to the frame. An output column with the name of a column already in the frame replaces that column.
+
+### Output names
+
+Every UDF takes three keywords that rename all its output columns. `output_names` gives one new name per output column, in order. `output_prefix` and `output_suffix` are then added to every name. The data types stay as declared.
+
+A class takes them when it is created, such as `Bounds(output_names=["smallest", "largest"])`. A decorated function takes them through `with_names`, which returns a renamed copy, such as `line_total.with_names("amount")`.
+
+Renaming lets the same UDF run more than once on a frame:
+
+```python
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.datatypes import Int64
+from tabsdatak.tableframe.udf import UDF
+
+
+class Bounds(UDF):
+    def __init__(self):
+        super().__init__([("low", Int64), ("high", Int64)])
+
+    def on_element(self, values: list[int]) -> list[int]:
+        return [min(values), max(values)]
+
+
+@transformer(input_tables=["bids"], output_tables=["bid_bounds"])
+def bid_bounds(bids: TableFrameSpec) -> TableFrameSpec:
+    return bids.udf(["first_bid", "last_bid"], Bounds(output_prefix="bid_")).udf(
+        ["first_ask", "last_ask"], Bounds(output_prefix="ask_")
+    )
+```
+
+`bid_bounds` adds `bid_low`, `bid_high`, `ask_low` and `ask_high`. A class's own `__init__` cannot take parameters named `output_names`, `output_prefix` or `output_suffix`.
+
+## Testing a UDF
+
+A transformer that applies a UDF runs locally with `td_tfr_run`. See [Testing Functions](https://docs.tabsdata.com/guide/functions/testing).
+
+```python
+import polars as pl
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.datatypes import String
+from tabsdatak.tableframe.udf import on_element
+from tabsdatak.test import td_tfr_run
+
+
+@on_element(("initial", String))
+def initial(customer: str | None) -> str | None:
+    return customer.strip()[:1].upper() if customer else None
+
+
+@transformer(input_tables=["orders"], output_tables=["orders_enriched"])
+def enrich_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders.udf("customer", initial)
+
+
+run = td_tfr_run(None, enrich_orders, pl.DataFrame({"customer": ["ana", None]}))
+assert run.outputs["orders_enriched"]["initial"].to_list() == ["A", None]
+```
+
+## Errors
+
+A UDF runs when the function's output is written. Most of its errors surface inside an `RF_16` error, whose message names the output table.
+
+| Code | When |
+| --- | --- |
+| `UDF_0` | The UDF raised an exception. The message names the UDF and the exception. |
+| `UDF_2` | A UDF class implements neither `on_batch` nor `on_element`. |
+| `UDF_4` | A UDF class's `__init__` does not call `super().__init__(output_columns)`. |
+| `UDF_7` | Two output columns have the same name. |
+| `UDF_10` | `on_batch` or `on_element` returned a different number of values or arrays than there are output columns. |
+| `UDF_11` | `on_batch` returned an array with a different length than the batch. |
+| `UDF_12` | The UDF returned values that do not fit the data type of their output column. |
+| `UDF_13` | An input column is listed twice in `on`. |
+| `UDF_15` | `TableFrame.udf` was given a plain function. Turn it into a UDF with `on_element` or `on_batch`. |
+| `UDF_16` | An input column is not in the frame. |
+| `UDF_18` | A UDF class's `__init__` takes a parameter named `output_names`, `output_prefix` or `output_suffix`. |
+
+---
+
+# Testing Functions
+
+> How to run a publisher, stream publisher, transformer or subscriber on your own machine, with no server, on polars or pandas dataframes.
+
+Source: https://docs.tabsdata.com/guide/functions/testing
+
+The `tabsdatak.test` module runs a Tabsdata function on your own machine, with no server. The call gives the function dataframes in place of its input tables or source data. It returns the tables the function produced, as polars dataframes.
+
+The function goes through the same runner a worker of the server uses. Its inputs are bound, its results checked, its data quality applied and its state kept as they are on the server. The source or destination of the function is not run. A publisher takes its source data from the call. A subscriber's result holds the tables its destination would be given.
+
+## Example
+
+test\_orders.py
+
+```python
+import polars as pl
+from tabsdatak.api import TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+from tabsdatak.test import td_tfr_run
+
+
+@transformer(input_tables=["orders"], output_tables=["big_orders"])
+def big_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders.filter(col("amount") > 100)
+
+
+def test_big_orders():
+    orders = pl.DataFrame({"order_id": [1, 2, 3], "amount": [50, 150, 300]})
+    run = td_tfr_run(None, big_orders, orders)
+    assert run.outputs["big_orders"]["order_id"].to_list() == [2, 3]
+```
+
+`td_tfr_run` runs the `big_orders` transformer on one dataframe, which stands in for the `orders` table. Any Python test runner can run the test, such as `pytest test_orders.py`. The function does not have to be registered.
+
+## Run functions
+
+Each kind of function has a run function of its own:
+
+| Function kind | Call |
+| --- | --- |
+| Publisher | `td_pub_run(conn, ctx, fn, *source_data)` |
+| Stream publisher | `td_spub_run(conn, ctx, fn, *batches)` |
+| Transformer | `td_tfr_run(ctx, fn, *inputs)` |
+| Subscriber | `td_sub_run(conn, ctx, fn, *inputs)` |
+
+-   `conn` is always `None`. Running the source or destination of a function is not supported.
+-   `ctx` is a `RunCtx` with the function's state and secrets, or `None` for an empty one. See [State and secrets](#state-and-secrets).
+-   `fn` is the decorated function. A function of another kind is refused.
+
+### Inputs
+
+`td_tfr_run` and `td_sub_run` take one input per entry in the decorator's `input_tables`, in the same order. `td_pub_run` takes one input per parameter of the function, in place of what the source would read.
+
+Each input is a polars `DataFrame`, a polars `LazyFrame` or a pandas `DataFrame`. `None` stands for a table with no such version.
+
+An input table that reads several versions, such as `orders@HEAD~1..HEAD`, takes a list of dataframes, one per version. Its parameter is a `TableFramesSpec`. A reference that names a fixed set of versions, such as `orders@HEAD,HEAD~1`, takes exactly that many. `takes_lists(fn)` returns, for each parameter that takes tables, whether it takes a list.
+
+```python
+import polars as pl
+from tabsdatak.api import TableFrameSpec, TableFramesSpec, transformer
+from tabsdatak.tableframe.functions import concat
+from tabsdatak.test import td_tfr_run
+
+
+@transformer(input_tables=["orders@HEAD~1..HEAD"], output_tables=["recent_orders"])
+def recent_orders(orders: TableFramesSpec) -> TableFrameSpec:
+    return concat(orders)
+
+
+previous = pl.DataFrame({"order_id": [1, 2]})
+latest = pl.DataFrame({"order_id": [3]})
+run = td_tfr_run(None, recent_orders, [previous, latest])
+assert run.outputs["recent_orders"].height == 3
+```
+
+`td_spub_run` runs a stream publisher once per batch. Each batch is a list with one list of dataframes per parameter of the function. The state one batch leaves is the state the next batch starts with.
+
+```python
+import polars as pl
+from tabsdatak.api import TableFrameSpec, TableFramesSpec, stream_publisher
+from tabsdatak.conn.postgres import PostgresCdcStreamSrc
+from tabsdatak.tableframe.functions import concat
+from tabsdatak.test import td_spub_run
+
+
+@stream_publisher(
+    source=PostgresCdcStreamSrc(
+        tables=["public.orders"],
+        replication_slot="tabsdata_orders",
+        start_from="full",
+    ),
+    output_tables=["orders_changes"],
+    batch_max_secs=300,
+)
+def stream_orders(orders: TableFramesSpec) -> TableFrameSpec:
+    return concat(orders)
+
+
+runs = td_spub_run(
+    None,
+    None,
+    stream_orders,
+    [[pl.DataFrame({"order_id": [1]}), pl.DataFrame({"order_id": [2]})]],
+    [[pl.DataFrame({"order_id": [3]})]],
+)
+assert [run.outputs["orders_changes"].height for run in runs] == [2, 1]
+```
+
+### Results
+
+`td_pub_run`, `td_tfr_run` and `td_sub_run` return a `Run`. `td_spub_run` returns a list of `Run`, one per batch. A `Run` has three fields:
+
+| Field | Holds |
+| --- | --- |
+| `outputs` | For a publisher, stream publisher or transformer, a dict with the dataframe of each table in `output_tables`. For a subscriber, a list of the dataframes its destination would be given, in the order the function returns them. |
+| `quality` | A dict with the tables the function's data quality added, such as a `Filter`'s `to_table` and the summary table. See [Data Quality](https://docs.tabsdata.com/guide/data-quality). |
+| `ctx` | The `RunCtx` after the run. Its `attrs` hold the state the function left. |
+
+A table the function returned as `None` is `None` in `outputs`. The dataframes leave out the columns Tabsdata adds for its own use.
+
+## State and secrets
+
+A function that declares a trailing `ctx` parameter reads its state with `ctx.get_attr` and writes it with `ctx.set_attr`. It reads the secrets of its project with `ctx.secret`. A `RunCtx` gives the function these values in a test:
+
+| Field | Holds |
+| --- | --- |
+| `attrs` | The state `get_attr` reads, as a dict. |
+| `secrets` | The project's secrets, as a dict of keys by secret name: `{"api": {"token": "..."}}`. |
+| `project` | The project name the function sees. Defaults to `"project"`. |
+| `collection` | The collection name the function sees. Defaults to `"collection"`. |
+
+```python
+import polars as pl
+from tabsdatak.api import FunctionCtx, TableFrameSpec, transformer
+from tabsdatak.tableframe.functions import col
+from tabsdatak.test import RunCtx, td_tfr_run
+
+
+@transformer(input_tables=["orders"], output_tables=["new_orders"])
+def new_orders(orders: TableFrameSpec, ctx: FunctionCtx) -> TableFrameSpec:
+    last_id = ctx.get_attr("last_id") or 0
+    ctx.set_attr("runs", (ctx.get_attr("runs") or 0) + 1)
+    return orders.filter(col("order_id") > last_id)
+
+
+run = td_tfr_run(
+    RunCtx(attrs={"last_id": 2}),
+    new_orders,
+    pl.DataFrame({"order_id": [1, 2, 3]}),
+)
+assert run.outputs["new_orders"]["order_id"].to_list() == [3]
+assert run.ctx.attrs == {"last_id": 2, "runs": 1}
+```
+
+To test a run that follows another, pass the first run's `ctx` to the second call.
+
+## Errors
+
+| Error | When |
+| --- | --- |
+| `LocalRunError` | The call does not fit the function. For example, the call gives the wrong number of inputs, one dataframe where the function takes a list, or a value that is not a dataframe. A `conn` other than `None` raises it too. |
+| `RF_12` | The function raised an exception. The message carries the exception's message. |
+| `RF_15` | The function returned something other than a `TableFrame` or `None` for an output. |
+
+---
+
 # Tables
 
 > Covers Tabsdata Tables as persistent, versioned stores of function output: version history, the table reference format (`collection/table@version` with HEAD, INITIAL, and ranges), private `_` tables, and commit-based triggers.
@@ -26094,101 +26454,41 @@ Oracle has no time-of-day type. A `Time` value is written as a `TIMESTAMP` on 19
 
 # Postgres Destination
 
-> Reference for the Tabsdata Postgres connector.
+> Reference for the Tabsdata Postgres destination: write modes, schema evolution, and the connection.
 
 Source: https://docs.tabsdata.com/guide/destinations/postgres
 
-The `PostgresDest` connector can be used by a subscriber function to write data from a Tabsdata table into Postgres.
-
-The subscriber is registered in a collection created with a `PostgresDestConn` connection. The connection, and how to create the collection, are described in [Subscriber connection](#subscriber-connection), at the end of this page.
-
-## Prerequisites
-
--   The Postgres server is reachable from the Tabsdata server.
--   The target database and schema exist. The connector creates missing tables, but not the database and schema.
--   The connection user can create missing destination tables and insert rows. With `if_table_exists="replace"`, it also needs to truncate tables, and with `schema_evolution="update"`, to alter them.
-
-## Subscriber
-
-Configure `PostgresDest` as the `destination` of a subscriber function to define which tables Tabsdata writes in Postgres.
+The `PostgresDest` connector can be used by a subscriber function to write data from Tabsdata tables into Postgres tables.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
+from tabsdatak.api import TableFrameSpec, subscriber
 from tabsdatak.conn.postgres import PostgresDest
+
 
 @subscriber(
     destination=PostgresDest(
-        tables=[
-            "orders",
-        ],
+        tables=["orders"],
     ),
     input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
--   required
-    
--   optional
-    
--   optional
-    
+## Prerequisites
 
-## Function Config Parameters
+-   A Postgres database.
+-   A Postgres user that can write to the destination schemas. See [Permissions](#permissions).
 
-### `tables`
+## Step 1: Postgres Connection Setup
 
-Defines the destination tables the subscriber writes to in Postgres.
+In order for a subscriber to write to Postgres, Tabsdata needs to know what database to connect to and what credentials to use. This data is provided through a connection.
 
-Each element in `tables` represents one destination slot and maps positionally to a value returned by the subscriber function.
+A **connection** is a `.yaml` document that is bound to your function's collection and contains the credentials for your Postgres database. Tabsdata functions within that collection use the connection to access your database at runtime.
 
-For example:
-
-```python
-PostgresDest(
-    tables=[
-        "vendors",
-        "items",
-    ],
-)
-```
-
-### `if_table_exists`
-
-Controls what happens when the destination table already has rows. `"append"` (the default) keeps inserting into the existing rows. `"replace"` empties the table (`TRUNCATE TABLE`) and inserts the returned frame; the table and its definition are kept. On both modes, `schema_evolution` decides what happens to a new or wider column. With `transactional=True`, emptying the table and the insert run in one transaction.
-
-A table the connector creates gets its column types from the returned frame, with every column nullable and no primary key. To choose keys, indexes or partitioning, create the table before the subscriber's first run; the connector writes into an existing table by column name, and `"replace"` keeps its definition. `if_table_exists` applies to every table the subscriber writes; use two subscribers to replace some tables and append to others.
-
-### `schema_evolution`
-
-`"strict"` (the default) or `"update"`. A refused write fails with `SQL_COMMON_10` before anything is written. See [Schema evolution](#schema-evolution).
-
-### `dest_cfg`
-
-Sets additional destination configuration.
-
-## Write behavior
-
-Each entry in `tables` is one destination slot and maps by position to a value returned by the subscriber function. Returning `None` for a slot skips that write.
-
-`if_table_exists="append"` keeps the rows already in the destination and inserts the returned rows. `"replace"` empties the table and inserts the returned frame, keeping the table's definition. On both modes, `schema_evolution="update"` adds new columns and widens number types; removing a column or changing a non-number type still needs a database migration before the subscriber runs.
-
-### Schema evolution
-
-`schema_evolution` decides what a write does when the returned frame has a column the destination table lacks, or a type wider than the column's. `"strict"`, the default, refuses a new column, and refuses a wider type unless its values fit the column. `"update"` changes the table to fit the frame. On Postgres, `"update"` uses [Iceberg schema evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution#native-and-iceberg-schema-evolution), applied by the connector, on `"append"` and `"replace"`: `ALTER TABLE … ADD` adds columns, and integers, decimals and floats are widened by digits or width. It never drops a column or changes a non-number type. `"merge"` is not supported.
-
-## Operational notes
-
--   Without `trigger_by`, a publisher runs only when triggered manually, while a subscriber runs when any input table commits. Set `trigger_by` to change when the function runs.
--   Tabsdata checks the connection document when the collection is created, but it does not connect to Postgres then. A bad host, credential, query, or permission fails when the function runs.
--   Every function in the collection uses the same connection. Use another collection when functions need another database or another set of credentials.
-
-## Subscriber connection
-
-Postgres subscribers use `PostgresDestConn` to define the database connection and credentials used by the subscriber.
+A subscriber uses a `PostgresDestConn` connection.
 
 conn-postgres-out.yaml
 
@@ -26203,7 +26503,7 @@ spec:
     apiVersion: '1.0'
     type: tabsdatak.conn.common.types:UserPassword
     spec:
-      user: 'secret:tabsdata_reader'
+      user: 'secret:tabsdata_writer'
       password: 'secret:example-password'
 ```
 
@@ -26214,120 +26514,73 @@ spec:
 -   optional
     
 
-### Create the collection
+### Connection Setup Instructions
 
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
-
-Generate a connection template, which lists all the connection fields:
-
-```bash
-tdk connection template --type postgres-sql-out --file conn-postgres-out.yaml
-```
-
-Edit the template file with the Postgres connection information, check it, and create the collection with it:
-
-```bash
-tdk connection validate --file conn-postgres-out.yaml
-```
-
-```bash
-tdk collection create --name postgres_out --conn-file conn-postgres-out.yaml
-```
-
-Then register the subscriber in the collection:
-
-```bash
-tdk fn register --coll postgres_out --path write_orders.py::write_orders
-```
-
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created, so the value never appears in the file. Either way, Tabsdata stores the secret separately, and the stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `PostgresDest` for a collection created with `PostgresDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name postgres_out --conn-file conn-postgres-out.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type postgres-sql-out --file conn-postgres-out.yaml
+    ```
+    
+2.  Edit the file with your Postgres connection details and credentials. Fill in the following fields:
+    
+    -   `uri`: SQLAlchemy-style URI, `postgres://host:port/database`
+    -   `user`: Postgres user name
+    -   `password`: password of the Postgres user
+    
+    The optional fields are described in [Connection parameters](#connection-parameters).
+    
+3.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-postgres-out.yaml
+    ```
+    
+4.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name postgres_out --conn-file conn-postgres-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name postgres_out --conn-file conn-postgres-out.yaml
+    ```
+    
 
 note
 
 When Tabsdata runs in a restricted network, such as a cloud VPC or Snowflake, the endpoints of this connection may have to be registered and approved in the network configuration. See [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints).
 
-### Connection Config Parameters
+More on connections and collections
 
-#### `uri`
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a password, run `tdk collection update --name postgres_out --conn-file conn-postgres-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `PostgresDest`, the connector of its `PostgresDestConn` connection. Transformers go in a collection of their own.
+-   Tabsdata checks the connection document when the collection is created. It does not connect to Postgres then. A bad host, credential or permission fails when the subscriber runs.
+-   Creating a source or destination collection requires permission to manage the project.
 
-The SQLAlchemy-style connection URI: `postgres://host:port/database`. Written as a plain value here, but accepts `secret:` too.
+## Step 2: Postgres Subscriber Setup
 
-#### `credentials`
-
-The database user and password, spliced into the URI at connect time. `UserPassword` requires a `user` and `password`.
-
-#### `conn_cfg`
-
-Driver-side options forwarded to the connection as SQLAlchemy `connect_args`.
-
----
-
-# Snowflake Destination
-
-> Reference for the Tabsdata Snowflake connector.
-
-Source: https://docs.tabsdata.com/guide/destinations/snowflake
-
-The `SnowflakeDest` connector can be used by a subscriber function to write data from a Tabsdata table into Snowflake.
-
-The subscriber is registered in a collection created with a `SnowflakeDestConn` connection. The connection, and how to create the collection, are described in [Connection](#connection), at the end of this page.
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which Postgres tables you want to write them into.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
-from tabsdatak.conn.snowflake import SnowflakeDest
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.postgres import PostgresDest
+
 
 @subscriber(
-    destination=SnowflakeDest(
-        tables=[
-            "orders",
-        ],
-        if_table_exists="append",
-    ),
-    input_tables=["orders"],
-)
-def write_orders(orders):
-    return orders
-```
-
-## Prerequisites
-
--   The target database, schema and warehouse exist. The connector creates missing tables, but not the database, schema or warehouse.
--   The configured role can use the warehouse, database, and schema, and can create or write the destination tables.
--   A place to stage the Parquet files. See [Staging](#staging).
-    -   **Tabsdata on Kubernetes or in Snowflake: an external staging location must be used.** Set `staging` on the connection.
-    -   Elsewhere, `staging` is optional. Without it, the files go through a Snowflake internal stage: the permanent one `stage` names, which the configured role must be able to use, or a temporary one the connector creates for the session.
--   With `staging`:
-    -   The bucket or container exists.
-    -   The location's credentials can list, read, write and delete objects under its `base_path`.
-    -   If the location names a `storage_integration`, an administrator has created it and it allows the location. The configured role has `USAGE` on it. Google Cloud Storage always needs one.
-
-## Subscriber function
-
-For merge writes, schema evolution, and retry watermarks, see [Merging into SQL destinations](https://docs.tabsdata.com/guide/functions/sql-merge).
-
-Configure `SnowflakeDest` as the `destination` of a subscriber function to define which tables Tabsdata writes in Snowflake.
-
-write\_orders.py
-
-```python
-from tabsdatak.api import subscriber
-from tabsdatak.conn.snowflake import SnowflakeDest
-
-@subscriber(
-    destination=SnowflakeDest(
+    destination=PostgresDest(
         tables=[
             "orders",
         ],
     ),
     input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
@@ -26337,95 +26590,384 @@ def write_orders(orders):
     
 -   optional
     
+-   optional
+    
+-   optional
+    
 
-## Function Config Parameters
+`write_orders` writes the `orders` Tabsdata table into the `orders` table of the connection user's default schema, usually `public`.
 
-### `tables`
+### Subscriber Setup Instructions
 
-Defines the destination tables the subscriber writes to in Snowflake.
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your Postgres connection:
+    
+    ```bash
+    tdk fn register --coll postgres_out --path write_orders.py::write_orders
+    ```
+    
 
-Each element in `tables` represents one destination slot and maps positionally to a value returned by the subscriber function. Each name is a 1-, 2-, or 3-part name (`table`, `schema.table`, or `database.schema.table`); double-quote a part for a case-sensitive or special-character name.
+## Reference
 
-### `if_table_exists`
+Refresher on Connector Usage
 
-`"merge"` applies inserts, updates, and deletes by key and requires a `merge_cfg` list. See [Merge configuration](https://docs.tabsdata.com/guide/functions/sql-merge#merge-configuration) for a complete example.
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Postgres as three distinct layers.
 
-Controls what happens when the destination table already exists. `"append"` (the default) adds rows. `"replace"` issues `TRUNCATE` before `COPY INTO`. The existing schema is preserved.
+**Layer 1: Connector Layer**
 
-A table the connector creates gets its column types from the returned frame, with every column nullable and no primary key. To choose keys, indexes or partitioning, create the table before the subscriber's first run; the connector writes into an existing table by column name, and `"replace"` keeps its definition. `if_table_exists` applies to every table the subscriber writes; use two subscribers to replace some tables and append to others.
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
 
-### `dest_cfg`
+**Layer 2: Function Layer**
 
-Sets additional destination configuration. Supported keys include `snowflake.logging_level` and `snowflake.schema_evolution_engine`. The engine key is only for a merge under `schema_evolution="update"`, where it must be `"iceberg"`. See [Schema evolution](#schema-evolution).
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
 
-## Write behavior
+**Layer 3: Connection Layer**
 
-Each entry in `tables` is one destination slot and maps by position to a value returned by the subscriber function. Returning `None` for a slot skips that write.
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
 
-`if_table_exists="append"` adds rows. `"replace"` truncates before `COPY INTO`. The existing table definition stays in place. `"merge"` applies inserts, updates, and deletes by key and needs `merge_cfg`.
+In order to use a connector, the following steps must be completed:
 
-### Schema evolution
+1.  Create a Tabsdata connection to Postgres in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the Postgres connector and the connection created in the previous step to write into Postgres.
 
-`schema_evolution` decides what a write does when the returned frame has a column the destination table lacks, or a type wider than the column's. `"strict"`, the default, refuses a new column, and refuses a wider type unless its values fit the column. `"update"` changes the table to fit the frame. On Snowflake, the schema evolution `"update"` uses depends on `if_table_exists`:
+Tables vs Tableframes
 
-| `if_table_exists` | `"update"` uses | Changes to the table |
-| --- | --- | --- |
-| `"append"`, `"replace"` | Snowflake's native schema evolution, `ENABLE_SCHEMA_EVOLUTION` | Adds columns and makes columns nullable. It never widens a type. |
-| `"merge"` | [Iceberg schema evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution#native-and-iceberg-schema-evolution), applied by the connector through `ALTER TABLE`. Needs `dest_cfg={"snowflake.schema_evolution_engine": "iceberg"}`. | Adds columns and widens types. |
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
 
-Snowflake's native schema evolution does not apply to `MERGE`. A merge under `"update"` without the `iceberg` engine is refused at registration. `snowflake.schema_evolution_engine` is accepted only on a merge under `"update"`: setting it on `"append"` or `"replace"`, or on a merge under `"strict"`, is also refused at registration. See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution) for the types each destination widens.
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
 
-## Staging
+### Postgres Connection
 
-A subscriber writes each table as Parquet files to a staging area. Snowflake loads them with `COPY INTO`. The connection decides where:
+conn-postgres-out.yaml
 
-| Connection | Staging area | Who moves the files |
-| --- | --- | --- |
-| `staging` set | Your own bucket or container | Tabsdata writes the files there. Snowflake loads them through a temporary external stage that the connector creates for the session. |
-| `stage` set | That permanent internal stage | Tabsdata uploads the files with `PUT`. |
-| Neither | A temporary internal stage | Tabsdata uploads the files with `PUT`. |
+```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.postgres:PostgresDestConn
+spec:
+  uri: 'postgres://db.internal:5432/warehouse'
+  credentials:
+    kind: userPasswordCredentials
+    apiVersion: '1.0'
+    type: tabsdatak.conn.common.types:UserPassword
+    spec:
+      user: 'secret:tabsdata_writer'
+      password: 'secret:example-password'
+  conn_cfg:
+    sslmode: 'verify-full'
+    sslrootcert: '/etc/tabsdata/pg-ca.pem'
+    connect_timeout: 10
+    application_name: 'tabsdata'
+```
 
-`stage` and `staging` cannot be set together. For how Snowflake reaches a staging location and the hosts to allow, see [Staging locations](#staging-locations).
+### Connection parameters
 
-### On Kubernetes or in Snowflake
+parameter
 
-When Tabsdata runs on Kubernetes or in Snowflake, you must set `staging`.
+`uri`strrequired
 
-There, Tabsdata reaches only the hosts its network policies allow. With `staging`, the storage endpoints are explicit, those of your own bucket or container. You can add them to the ingress and egress network policies. An internal stage, temporary or permanent, uses storage endpoints that Snowflake chooses. They may vary. They are hard to pinpoint in a policy.
+SQLAlchemy-style Postgres URI, `postgres://host:port/database`. `postgresql://` and `postgresql+psycopg2://` are accepted too.
 
-Tabsdata does not check this when you create the collection. Without `staging`, the subscriber fails when it runs, if the policy blocks the storage endpoint.
+parameter
 
-### Permissions on the bucket
+UserPasswordrequired
 
-On Amazon S3, the bucket must allow these actions. Without a storage integration, one access key does both jobs and needs both lists.
+User and password Tabsdata connects to Postgres with.
 
-| Who | On the bucket | On the objects under `base_path` |
-| --- | --- | --- |
-| Tabsdata: the location's access key | `s3:ListBucket` | `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:AbortMultipartUpload` |
-| Snowflake: the integration's IAM role, or the same key | `s3:ListBucket`, `s3:GetBucketLocation` | `s3:GetObject`, `s3:GetObjectVersion`, `s3:DeleteObject` |
+parameter
 
-On Azure, Tabsdata uses the storage account key. The integration's service principal needs `Storage Blob Data Contributor` on the container.
+`credentials.spec.user`strrequired
 
-On Google Cloud Storage, Tabsdata's service account needs `Storage Legacy Bucket Reader` and `Storage Object User` on the bucket. The integration's service account needs to read the bucket, and to list, read and delete its objects.
+Postgres user name.
 
-### The staging folder
+parameter
 
-Each subscriber stages in a folder of its own, named by the function's ID: `<base_path>/<function id>/` in the bucket, or `@<stage>/<function id>/` on an internal stage. It empties that folder before each write. It deletes the files of the write when it ends, also when it fails. Nothing else under `base_path`, or on the stage, is touched. Several subscribers can share one location.
+`credentials.spec.password`strrequired
 
-A run that is killed can leave files behind. The subscriber's next run deletes them. If it will not run again, delete its folder. A lifecycle rule on the bucket can also expire the files after a few days.
+Password of the Postgres user.
 
-## Operational notes
+parameter
 
--   A one-part table name uses the connection's database and schema. Two- and three-part names override one or both defaults.
--   Replace mode truncates the table and keeps its definition. The schema check runs before the truncate. Under `schema_evolution="strict"`, a frame with a new column, or a wider type whose values do not fit, is refused with `SQL_COMMON_10`. The table is left as it was.
--   Tabsdata does not connect to Snowflake, or to the staging location, when the collection is created. Account, role, warehouse, stage, staging location, and permission errors appear when the subscriber runs.
--   To move a subscriber from an internal stage to your own bucket, edit the connection file. Remove `stage`, add `staging`, and run `tdk collection update --name snowflake_out --conn-file conn-snowflake.yaml`. The subscriber's code does not change.
+`conn_cfg`dictoptional
 
-## Connection
+libpq connection parameters: TLS settings, timeouts, keepalives and session settings. See [`conn_cfg` keywords](#conn_cfg-keywords).
 
-Snowflake subscribers use `SnowflakeDestConn` to define the account, credentials, and default namespace used by the subscriber.
+#### `conn_cfg` keywords
 
-conn-snowflake.yaml
+`conn_cfg` takes libpq connection parameters. SQLAlchemy passes them to psycopg2 as `connect_args`. The host, port, database, user and password come from `uri` and `credentials`. Keep them out of `conn_cfg`.
+
+| Keyword | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sslmode` | `str` | `prefer` | TLS mode: `disable`, `allow`, `prefer`, `require`, `verify-ca` or `verify-full`. |
+| `sslrootcert` | `str` | Not set | Path to the PEM file of the CA certificates that signed the server's certificate. |
+| `sslcert` | `str` | Not set | Path to the client certificate, for servers that require one. |
+| `sslkey` | `str` | Not set | Path to the private key of `sslcert`. |
+| `connect_timeout` | `int` | Not set | Seconds to wait while opening a connection. Not set or `0` waits indefinitely. |
+| `application_name` | `str` | Not set | Name the server shows for the session, for example in `pg_stat_activity`. |
+| `options` | `str` | Not set | Server settings for the session, written as command-line options, for example `-c statement_timeout=600000`. |
+| `keepalives` | `int` | `1` | `0` turns TCP keepalives off. |
+| `keepalives_idle` | `int` | System default | Seconds of inactivity before the first keepalive is sent. |
+| `keepalives_interval` | `int` | System default | Seconds between keepalives that get no answer. |
+| `keepalives_count` | `int` | System default | Keepalives that can go unanswered before the connection is dropped. |
+
+With the default `sslmode`, `prefer`, the connection tries TLS first. It falls back to an unencrypted connection when the server does not support TLS. The server certificate is checked only with `verify-ca` or `verify-full`. `verify-full` also checks that the certificate's host name matches the host in `uri`.
+
+The certificate and key files must exist where Tabsdata runs the function.
+
+### Subscriber function
+
+write\_orders.py
+
+```python
+import logging
+
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.postgres import PostgresDest
+
+
+@subscriber(
+    destination=PostgresDest(
+        tables=["orders"],
+        if_table_exists="append",
+        schema_evolution="strict",
+        transactional=True,
+        dest_cfg={
+            "postgres.logging_level": logging.INFO,
+            "tabsdata.sql.chunk_size": 50000,
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Subscriber parameters
+
+parameter
+
+`tables`list\[str\]required
+
+Destination tables, as `table` or `schema.table`. Each element maps by position to a value the subscriber function returns. See [Table names](#table-names).
+
+parameter
+
+`if_table_exists`"append" | "replace"optionaldefault: append
+
+What a write does to a destination table that already exists. See [Subscriber Write Behavior](#subscriber-write-behavior).
+
+parameter
+
+`schema_evolution`"strict" | "update"optionaldefault: strict
+
+What a write does when the returned table has a column the destination table lacks, or a wider number type. See [Schema evolution](#schema-evolution).
+
+parameter
+
+`transactional`booloptionaldefault: True
+
+When `True`, every table write of a run runs in one transaction. See [Transactions](#transactions).
+
+parameter
+
+dictoptional
+
+Additional destination configuration.
+
+parameter
+
+`postgres.logging_level`intoptionaldefault: logging.ERROR
+
+Log level of the connector in the function's log, as a Python logging level.
+
+parameter
+
+`tabsdata.sql.chunk_size`intoptionaldefault: 100000
+
+Number of rows the connector inserts into Postgres at a time.
+
+### Subscriber Write Behavior
+
+The `if_table_exists` argument controls how Tabsdata writes to an existing Postgres table.
+
+-   `"append"` (default) adds rows to the existing table.
+-   `"replace"` empties the existing table with `TRUNCATE TABLE`, then writes the incoming rows.
+
+If the destination table doesn't exist when the subscriber runs, Tabsdata creates the table using the schema of the incoming TableFrame. Tabsdata makes all columns nullable and does not declare a primary key.
+
+To configure keys, indexes or partitioning, create the Postgres table manually before the subscriber's first run. Tabsdata writes into an existing table by column name. `"replace"` keeps the table's definition.
+
+During runtime, the subscriber inserts the rows of each Tabsdata table in batches of `tabsdata.sql.chunk_size` rows, 100,000 by default.
+
+A Postgres subscriber can pass a `TableFrame` or `None` as output. Passing `None` implies no data has changed and leaves its Postgres table untouched. Passing an empty `TableFrame` during `append` write modes also leaves the Postgres table untouched. However, passing an empty `TableFrame` during `replace` write modes empties the Postgres table.
+
+`if_table_exists` applies to every table in `tables`. To replace some tables and append to others, use two subscribers.
+
+Multiple tables example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.postgres import PostgresDest
+
+
+@subscriber(
+    destination=PostgresDest(
+        tables=[
+            "sales.orders",
+            "sales.order_lines",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+#### Permissions
+
+The Postgres user needs `USAGE` on the schemas of the destination tables. It also needs `CREATE` on those schemas for missing tables and `INSERT` on existing tables.
+
+With `if_table_exists="replace"`, the user also needs `TRUNCATE` on the table. With `schema_evolution="update"`, the user must own the table. Postgres runs `ALTER TABLE` only for the table owner. A table Tabsdata creates is owned by the connection's user.
+
+#### Table names
+
+A table name passed into the `tables` parameter has at most two parts, the schema and table (`sales.orders`). If a schema is not provided (`orders`) within the function, the table is written to the default schema of the connection's user, usually `public`.
+
+A name with a database part (`warehouse.sales.orders`) is accepted when the function is registered. It fails when the subscriber runs. Set the database in the connection's `uri` instead.
+
+Postgres stores unquoted names in lowercase. Tabsdata quotes a name that has an uppercase letter. `Orders` and `ORDERS` each write to a separate table with that exact name, not to `orders`. A table listed twice in `tables` is refused, also in another case (`orders` and `ORDERS`) or quoting (`"orders"`).
+
+#### Transactions
+
+With `transactional=True`, the default setting, every table write of a subscriber runs in a single transaction. If a subscriber fails part way, the rows already written to Postgres are rolled back.
+
+Postgres runs `CREATE TABLE`, `ALTER TABLE` and `TRUNCATE TABLE` inside the transaction. If a subscriber fails part way, the tables it created and the columns it added are rolled back too. A table emptied by `"replace"` keeps its rows.
+
+If the connection to Postgres fails during a write, Tabsdata retries the whole write every 5 seconds, for up to 5 minutes.
+
+#### Schema evolution
+
+The `schema_evolution` parameter decides write behavior when the Tabsdata Table and Postgres Table schemas diverge:
+
+-   `"strict"` (default) mode fails the function run if the Tabsdata Table has a column the Postgres Table lacks.
+-   `"update"` adds new columns and widens number columns the Tabsdata Table has outgrown: a larger integer, double precision, or a decimal that keeps every digit.
+
+Under `"strict"`, if a Tabsdata Table column has a wider number type than the Postgres Table column (a 64-bit integer written into an `INTEGER` column), Tabsdata will not fail the run as long as all values within the Tabsdata Table column fit the Postgres Table column.
+
+A column the Tabsdata Table lacks stays in the Postgres Table and is written as null under either setting. Other type differences are left to Postgres. A value a column cannot hold fails the write.
+
+Postgres stores unquoted column names in lowercase. Tabsdata quotes a column name that has an uppercase letter. A Tabsdata Table column `Amount` does not match the Postgres Table column `amount`. Under `"strict"` the write fails. Under `"update"` Tabsdata adds `"Amount"` as a separate column. `amount` is then written as null. Use lowercase column names.
+
+See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution) for how the setting works on every destination.
+
+#### Data types
+
+Column types are picked only when Tabsdata creates a missing table.
+
+A `Datetime` with a time zone is stored without its offset. A `Decimal` column keeps its precision and scale.
+
+### Operational notes
+
+-   Every function in the collection uses the same connection. Use another collection when functions need another database or another set of credentials.
+
+### Errors
+
+| Code | When |
+| --- | --- |
+| `POSTGRES_1` | The connection document is not valid (collection create or update). The message names the field. |
+| `POSTGRES-19` | `uri` does not start with `postgres://` or `postgresql://`, with an optional `+driver` (collection create or update). |
+| `POSTGRES_4` | A subscriber setting is not valid (function registration). The message names it. |
+| `CONN-29` | A table name has more than three parts (function registration). |
+| `CONN-37` | A table is listed twice in `tables`, also in another case or quoting (function registration). |
+| `POSTGRES_8` | Tabsdata could not connect to Postgres after 5 minutes of retries (subscriber run). Check `uri`, `credentials`, `conn_cfg` and the network policy. |
+| `POSTGRES_9` | A statement failed in Postgres (subscriber run). The message gives the tables of the write and the cause. |
+| `SQL_COMMON_10` | Under `schema_evolution="strict"`, a returned table has a column the destination table lacks, or a number that does not fit its column (subscriber run). |
+
+---
+
+# Snowflake Destination
+
+> Reference for the Tabsdata Snowflake destination: staging, write modes, merges, and the connection.
+
+Source: https://docs.tabsdata.com/guide/destinations/snowflake
+
+The `SnowflakeDest` connector can be used by a subscriber function to write data from Tabsdata tables into Snowflake tables.
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=["ORDERS"],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+## Prerequisites
+
+-   A Snowflake warehouse.
+-   The databases and schemas of the destination tables. The connector creates missing tables. It does not create databases or schemas.
+-   When Tabsdata runs on Kubernetes or in Snowflake, a bucket or container for staging. See [On Kubernetes or in Snowflake](#on-kubernetes-or-in-snowflake).
+
+## Step 1: Complete Snowflake Configuration
+
+Before building in Tabsdata, several configuration steps need to be completed within Snowflake. This includes the following steps:
+
+1.  **Snowflake role:** the role for the connection requires access to the warehouse, the destination schemas and the session's schema
+2.  **Staging location:** required when Tabsdata runs on Kubernetes or in Snowflake, optional elsewhere
+
+Please use the following instructions below to do so.
+
+Snowflake Setup Instructions
+
+### Step 1: Set up the Snowflake role
+
+The role creates the destination tables and loads them from the staged files. Give it the following privileges:
+
+-   `USAGE` on the warehouse.
+-   `USAGE` on the database and schema the session uses, and on the databases and schemas of the destination tables. The session uses the connection's `database` and `schema`, or the user's defaults.
+-   `CREATE FILE FORMAT` and `CREATE STAGE` on the session's schema. Every write creates a temporary Parquet file format there. It also creates a temporary stage, unless `stage` names a stage that exists. On that stage, the role needs `READ` and `WRITE`.
+-   `CREATE TABLE` on the schemas of the destination tables. Every write runs `CREATE TABLE IF NOT EXISTS` for its table, also when the table exists. A merge also creates a temporary table in the session's schema.
+-   Ownership of the destination tables that already exist. Every `"append"` or `"replace"` runs `ALTER TABLE ... SET ENABLE_SCHEMA_EVOLUTION` on its table. Snowflake allows that only to the table's owner. A table Tabsdata creates is owned by the role.
+-   `INSERT`, `UPDATE` and `DELETE` on the tables a merge writes into, when the role does not own them.
+-   `USAGE` on the storage integration, when the `staging` location names one.
+
+Note the user name and password for now. They go into your connection's `credentials` field. The role goes into `role`.
+
+### Step 2: Set up a staging location (optional)
+
+To stage the files in your own bucket or container, set `staging` on the connection. This is required when Tabsdata runs on Kubernetes or in Snowflake. Create credentials for the location:
+
+-   Amazon S3: an AWS access key (`AwsAccessSecretKey`)
+-   Azure Blob Storage: an account key (`AzureAccountKey`)
+-   Google Cloud Storage: a service-account JSON key (`GCPJson`)
+
+A GCS bucket also needs a Snowflake storage integration that allows it. For S3 and Azure, an integration is optional. See [How Snowflake reaches the location](#how-snowflake-reaches-the-location) and [Permissions on the bucket](#permissions-on-the-bucket).
+
+Note the credentials for now. They go into your connection's `staging` `credentials` field. The integration's name goes into `storage_integration`.
+
+## Step 2: Snowflake Connection Setup
+
+In order for a subscriber to write to Snowflake, Tabsdata needs to know what account to connect to and what credentials to use. This data is provided through a connection.
+
+A **connection** is a `.yaml` document that is bound to your function's collection and contains the credentials for your Snowflake account. Tabsdata functions within that collection use the connection to access Snowflake at runtime.
+
+A subscriber uses a `SnowflakeDestConn` connection.
+
+conn-snowflake-out.yaml
 
 ```yaml
 kind: connectionDef
@@ -26438,8 +26980,8 @@ spec:
     apiVersion: '1.0'
     type: tabsdatak.conn.common.types:UserPassword
     spec:
-      user: 'secret:tabsdata_svc'
-      password: 'secret:CorrectHorseBatteryStaple'
+      user: 'secret:tabsdata_writer'
+      password: 'secret:example-password'
 ```
 
 -   required
@@ -26461,165 +27003,590 @@ spec:
 -   optional
     
 
-### Create the collection
+### Connection Setup Instructions
 
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
-
-Generate a connection template, which lists all the connection fields:
-
-```bash
-tdk connection template --type snowflake-bulk-out --file conn-snowflake.yaml
-```
-
-Edit the template file with the Snowflake connection information, check it, and create the collection with it:
-
-```bash
-tdk connection validate --file conn-snowflake.yaml
-```
-
-```bash
-tdk collection create --name snowflake_out --conn-file conn-snowflake.yaml
-```
-
-Then register the subscriber in the collection:
-
-```bash
-tdk fn register --coll snowflake_out --path write_orders.py::write_orders
-```
-
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created. Either way, Tabsdata stores the secret separately. The stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `SnowflakeDest` for a collection created with `SnowflakeDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name snowflake_out --conn-file conn-snowflake.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
--   The template has the `staging` block commented out, in its Amazon S3 form. Uncomment and fill it to use an external staging location. For Azure or Google Cloud Storage, replace it with the block for that cloud.
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type snowflake-bulk-out --file conn-snowflake-out.yaml
+    ```
+    
+2.  Edit the file with your Snowflake connection details and credentials. Fill in the following fields:
+    
+    -   `account`: your Snowflake account identifier
+    -   `user`: the user from [Snowflake Setup Instructions](#snowflake-setup-instructions)
+    -   `password`: the user's password or programmatic access token
+    
+    The optional fields are described in [Connection parameters](#connection-parameters).
+    
+3.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-snowflake-out.yaml
+    ```
+    
+4.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name snowflake_out --conn-file conn-snowflake-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name snowflake_out --conn-file conn-snowflake-out.yaml
+    ```
+    
 
 note
 
 When Tabsdata runs in a restricted network, such as a cloud VPC or Snowflake, the endpoints of this connection may have to be registered and approved in the network configuration. See [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints).
 
-### Connection Config Parameters
+More on connections and collections
 
-#### `account`
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a password, run `tdk collection update --name snowflake_out --conn-file conn-snowflake-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `SnowflakeDest`, the connector of its `SnowflakeDestConn` connection. Transformers go in a collection of their own.
+-   Tabsdata checks the connection document when the collection is created. It does not connect to Snowflake or the staging location then. Account, role, warehouse, stage, staging location, and permission errors appear when the subscriber runs.
+-   The template has the `staging` block commented out, in its Amazon S3 form. For Azure or Google Cloud Storage, replace it with the block for that cloud.
+-   To move a subscriber from an internal stage to your own bucket, remove `stage` from the connection file and add `staging`. Then run `tdk collection update --name snowflake_out --conn-file conn-snowflake-out.yaml`. The subscriber's code does not change.
+-   Creating a source or destination collection requires permission to manage the project.
 
-The Snowflake account identifier or locator, such as `ABCDEFG-XY12345`.
+## Step 3: Snowflake Subscriber Setup
 
-#### `credentials`
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which Snowflake tables you want to write them into.
 
-The Snowflake credentials used to authenticate. `UserPassword` requires a `user` and `password`; a personal access token can be passed as the password.
+write\_orders.py
 
-#### `role`
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import SnowflakeDest
 
-An optional role the connection runs `USE` for before writing.
 
-#### `database`
-
-The default database. Required when `schema` is set.
-
-#### `schema`
-
-The default schema. Requires `database` to be set.
-
-#### `warehouse`
-
-An optional warehouse the connection runs `USE WAREHOUSE` for. `USE WAREHOUSE` is only issued when this is set.
-
-#### `stage`
-
-An optional permanent internal stage used for `PUT` and `COPY INTO`. When neither `stage` nor `staging` is set, the connector uses a temporary internal stage. It cannot be set together with `staging`. Do not use it when Tabsdata runs on Kubernetes or in Snowflake. Set `staging` instead.
-
-If `stage` names a stage that does not exist, the connector creates it. That needs `CREATE STAGE` on the schema.
-
-#### `staging`
-
-An optional cloud storage location where the Parquet files are staged, instead of an internal stage: an `S3Location`, an `AzBlobLocation` or a `GCSLocation`. **It must be set when Tabsdata runs on Kubernetes or in Snowflake.** See [Staging](#staging).
-
-| Field | `S3Location` | `AzBlobLocation` | `GCSLocation` | Description |
-| --- | --- | --- | --- | --- |
-| `bucket` | required |  | required | The bucket's name. |
-| `container` |  | required |  | The container's name. |
-| `region` | required |  |  | The bucket's AWS region, such as `us-east-1`. |
-| `credentials` | `AwsAccessSecretKey`, required | `AzureAccountKey`, required | `GCPJson`, required | What Tabsdata uses to write, list, read and delete the staged files. |
-| `base_path` | optional | optional | optional | The folder to stage under. Starts with `/` and does not end with `/`. Default `/`. |
-| `storage_integration` | optional | optional | required | The name of a Snowflake storage integration that allows the location. Snowflake then uses it to reach the files. |
-| `cfg` | optional | optional | optional | `obstore.*` keys for the client Tabsdata writes the files with. See [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options). A key that sets an endpoint is refused. An S3-compatible service cannot be used. |
-
-Azure Blob Storage `staging` example
-
-```yaml
-  staging:
-    kind: snowflakeAzBlobLocation
-    apiVersion: '1.0'
-    type: tabsdatak.conn.snowflake:AzBlobLocation
-    spec:
-      container: 'staging'
-      base_path: '/tabsdata/snowflake'
-      credentials:
-        kind: azureAccountKeyCredentials
-        apiVersion: '1.0'
-        type: tabsdatak.conn.common.types:AzureAccountKey
-        spec:
-          account_name: '$secret:AZURE_ACCOUNT_NAME'
-          account_key: '$secret:AZURE_ACCOUNT_KEY'
+@subscriber(
+    destination=SnowflakeDest(
+        tables=[
+            "ORDERS",
+        ],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
 ```
 
-Google Cloud Storage `staging` example
+-   required
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
+
+`write_orders` writes the `orders` Tabsdata table into the `ORDERS` table of the session's database and schema.
+
+### Subscriber Setup Instructions
+
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your Snowflake connection:
+    
+    ```bash
+    tdk fn register --coll snowflake_out --path write_orders.py::write_orders
+    ```
+    
+
+## Reference
+
+Refresher on Connector Usage
+
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into Snowflake as three distinct layers.
+
+**Layer 1: Connector Layer**
+
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
+
+**Layer 2: Function Layer**
+
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
+
+**Layer 3: Connection Layer**
+
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
+
+In order to use a connector, the following steps must be completed:
+
+1.  Create a Tabsdata connection to Snowflake in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the Snowflake connector and the connection created in the previous step to write into Snowflake.
+
+Tables vs Tableframes
+
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
+
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
+
+### Snowflake Connection
+
+conn-snowflake-out.yaml
 
 ```yaml
-  staging:
-    kind: snowflakeGCSLocation
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.snowflake:SnowflakeDestConn
+spec:
+  account: 'ABCDEFG-XY12345'
+  credentials:
+    kind: userPasswordCredentials
     apiVersion: '1.0'
-    type: tabsdatak.conn.snowflake:GCSLocation
+    type: tabsdatak.conn.common.types:UserPassword
+    spec:
+      user: 'secret:tabsdata_writer'
+      password: 'secret:example-password'
+  role: 'TABSDATA_WRITER'
+  database: 'ANALYTICS'
+  schema: 'SALES'
+  warehouse: 'TABSDATA_WH'
+  staging:
+    kind: snowflakeS3Location
+    apiVersion: '1.0'
+    type: tabsdatak.conn.snowflake:S3Location
     spec:
       bucket: 'acme-staging'
+      region: 'us-east-1'
       base_path: '/tabsdata/snowflake'
-      storage_integration: 'GCS_STAGING_INT'
       credentials:
-        kind: gcpJsonCredentials
+        kind: awsAccessSecretKeyCredentials
         apiVersion: '1.0'
-        type: tabsdatak.conn.common.types:GCPJson
+        type: tabsdatak.conn.common.types:AwsAccessSecretKey
         spec:
-          json: '$secret:GCP_SERVICE_ACCOUNT_JSON'
-```
-
-#### `conn_cfg`
-
-Optional settings of the Snowflake Python connector. Each key is `snowflake.connector.<name>`, where `<name>` is a parameter of `snowflake.connector.connect`, such as `login_timeout`, `network_timeout`, `session_parameters` or `proxy_host`:
-
-```yaml
+          access_key_id: '$secret:AWS_ACCESS_KEY_ID'
+          secret_access_key: '$secret:AWS_SECRET_ACCESS_KEY'
+      storage_integration: 'TABSDATA_STAGING_INT'
+      cfg:
+        obstore.aws_client_timeout: '60s'
   conn_cfg:
     snowflake.connector.login_timeout: 60
-    snowflake.connector.network_timeout: 600
     snowflake.connector.session_parameters:
-      QUERY_TAG: tabsdata
+      QUERY_TAG: 'tabsdata'
 ```
 
--   A key with another prefix, or none, is refused (`SNOWFLAKE_36`). Before 2.6.0, such a key was accepted and ignored.
--   A key the connector sets itself is refused (`SNOWFLAKE_37`), such as the account, the user or the role.
+### Connection parameters
 
-## Errors
+parameter
 
-| Code | When |
+`account`strrequired
+
+Snowflake account identifier, such as `ABCDEFG-XY12345`.
+
+parameter
+
+UserPasswordrequired
+
+Snowflake user, and its password or a programmatic access token (PAT). See Step 1 of [Snowflake Setup Instructions](#snowflake-setup-instructions) for the privileges of its role.
+
+parameter
+
+`credentials.spec.user`strrequired
+
+Snowflake user name.
+
+parameter
+
+`credentials.spec.password`strrequired
+
+Password or programmatic access token of the Snowflake user.
+
+parameter
+
+`role`stroptional
+
+Role the session uses. Without it, the user's default role.
+
+parameter
+
+`database`stroptional
+
+Database the session uses, and the database of table names without one. Required when `schema` is set.
+
+parameter
+
+`schema`stroptional
+
+Schema the session uses, and the schema of table names without one. Requires `database`.
+
+parameter
+
+`warehouse`stroptional
+
+Warehouse the statements run on. Without it, the user's default warehouse.
+
+parameter
+
+`stage`stroptional
+
+Permanent internal stage the files are uploaded to. If it does not exist, the connector creates it. Cannot be set together with `staging`. See [Staging](#staging).
+
+parameter
+
+S3Location | AzBlobLocation | GCSLocationoptional
+
+Your own bucket or container to stage the files in, instead of an internal stage. Required when Tabsdata runs on Kubernetes or in Snowflake. See [Staging](#staging).
+
+parameter
+
+`staging.spec.bucket`strrequired
+
+Name of the bucket. `S3Location` and `GCSLocation` only.
+
+parameter
+
+`staging.spec.container`strrequired
+
+Name of the container. `AzBlobLocation` only.
+
+parameter
+
+`staging.spec.region`strrequired
+
+AWS region of the bucket, such as `us-east-1`. `S3Location` only.
+
+parameter
+
+`staging.spec.credentials`AwsAccessSecretKey | AzureAccountKey | GCPJsonrequired
+
+Credentials Tabsdata writes, lists, reads and deletes the staged files with. See [Permissions on the bucket](#permissions-on-the-bucket).
+
+parameter
+
+`staging.spec.base_path`stroptionaldefault: /
+
+Folder to stage under, in the bucket or container. It starts with `/` and does not end with `/`. See [The staging folder](#the-staging-folder).
+
+parameter
+
+`staging.spec.storage_integration`stroptional
+
+Snowflake storage integration that allows the location. Snowflake reaches the files through it. Required for `GCSLocation`. See [How Snowflake reaches the location](#how-snowflake-reaches-the-location).
+
+parameter
+
+`staging.spec.cfg`dictoptional
+
+`obstore.*` keys for the client Tabsdata writes the files with. A key that sets an endpoint is refused. See [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
+
+parameter
+
+`conn_cfg`dictoptional
+
+Settings of the Snowflake Python connector. See [`conn_cfg` keywords](#conn_cfg-keywords).
+
+#### `conn_cfg` keywords
+
+`conn_cfg` passes settings to the Snowflake Python connector. Each key is `snowflake.connector.<name>`, where `<name>` is a keyword of `snowflake.connector.connect`. The connector passes it on without the prefix.
+
+| Keyword | Type | Default | Description |
+| --- | --- | --- | --- |
+| `snowflake.connector.login_timeout` | `int` | `120` | Seconds to wait for the login to Snowflake. |
+| `snowflake.connector.session_parameters` | `dict` | Not set | Snowflake session parameters, such as `QUERY_TAG`. |
+| `snowflake.connector.proxy_host` | `str` | Not set | Host of a proxy to reach Snowflake through. |
+| `snowflake.connector.proxy_port` | `int` | Not set | Port of `proxy_host`. |
+
+A key with another prefix, or none, is refused. A key the connector sets itself is refused too: the account, user, password, role, database, schema and warehouse, `autocommit` and `paramstyle`, among others. Timeouts are set here. The subscriber has none of its own.
+
+### Subscriber function
+
+write\_orders.py
+
+```python
+import logging
+
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=["ORDERS"],
+        if_table_exists="append",
+        schema_evolution="strict",
+        watermark_column="td_trx_id",
+        dest_cfg={
+            "snowflake.logging_level": logging.INFO,
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Subscriber parameters
+
+parameter
+
+`tables`list\[str\]required
+
+Destination tables, as `table`, `schema.table` or `database.schema.table`. Each element maps by position to a value the subscriber function returns. See [Table names](#table-names).
+
+parameter
+
+`if_table_exists`"append" | "replace" | "merge"optionaldefault: append
+
+What a write does to a destination table that already exists. See [Subscriber Write Behavior](#subscriber-write-behavior).
+
+parameter
+
+`schema_evolution`"strict" | "update"optionaldefault: strict
+
+What a write does when the returned table has a column the destination table lacks, or a wider type. See [Schema evolution](#schema-evolution).
+
+parameter
+
+list\[MergeCfg\]optional
+
+How a merge matches the returned rows to the table's rows: one `MergeCfg` per entry in `tables`, in the same order. See [Merge Configuration](#merge-configuration).
+
+parameter
+
+`merge_cfg.on`list\[str\]required
+
+Key columns the rows are matched by. See [Merge Configuration](#merge-configuration).
+
+parameter
+
+`merge_cfg.op_column`strrequired
+
+Column holding each row's operation marker. See [Merge Configuration](#merge-configuration).
+
+parameter
+
+`watermark_column`stroptional
+
+A column stamped with the id of the transaction the write belongs to. See [Retried writes](#retried-writes).
+
+parameter
+
+dictoptional
+
+Additional destination configuration.
+
+parameter
+
+`snowflake.logging_level`intoptionaldefault: logging.ERROR
+
+Log level of the connector in the function's log, as a Python logging level.
+
+parameter
+
+`snowflake.schema_evolution_engine`"iceberg"optional
+
+Evolves a merge's destination table with `ALTER TABLE` statements. Only with `if_table_exists="merge"` and `schema_evolution="update"`. See [Schema evolution](#schema-evolution).
+
+### Subscriber Write Behavior
+
+The `if_table_exists` argument controls how Tabsdata writes to an existing Snowflake table.
+
+-   `"append"` (default) adds rows to the existing table.
+-   `"replace"` empties the existing table with `TRUNCATE`, then writes the incoming rows.
+-   `"merge"` inserts, updates, deletes, loads, or truncates each row based on the value in an `op_column`. See [Merge Configuration](#merge-configuration).
+
+If the destination table doesn't exist when the subscriber runs, Tabsdata creates the table using the schema of the incoming TableFrame. Tabsdata makes all columns nullable and does not declare a primary key.
+
+To configure keys or clustering, create the Snowflake table manually before the subscriber's first run. The connection's role must own it. Tabsdata writes into an existing table by column name. `"replace"` keeps the table's definition.
+
+During runtime, the subscriber stages each Tabsdata table as Parquet files. Snowflake's `COPY INTO` command then loads the staged files into the table. A merge loads them into a temporary table, then runs Snowflake's `MERGE` statement. See [Staging](#staging).
+
+A Snowflake subscriber can pass a `TableFrame` or `None` as output. Passing `None` implies no data has changed and leaves its Snowflake table untouched.
+
+Tabsdata writes each table in statements of its own, one table after another. Each statement commits when it ends. If a subscriber fails part way, the tables written before the failure keep their new rows. A `"replace"` that fails after the `TRUNCATE` leaves the table empty. Set `watermark_column` to have a rerun skip the tables already written. See [Retried writes](#retried-writes).
+
+Multiple tables example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=[
+            "SALES.ORDERS",
+            "SALES.ORDER_LINES",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+#### Table names
+
+A table name passed into the `tables` parameter has at most three parts: the database, schema and table (`ANALYTICS.SALES.ORDERS`). If a database or schema is not provided (`ORDERS`) within the function, the session's database and schema are used: the connection's `database` and `schema`, or the user's defaults.
+
+Tabsdata quotes every part of a table name. Snowflake then matches its case exactly. `orders` writes to a table named `orders` in lowercase, not to `ORDERS`. Write a table created with an unquoted name in uppercase (`ORDERS`). A table listed twice in `tables` is refused, also in another case (`orders` and `ORDERS`).
+
+#### Merge Configuration
+
+`if_table_exists="merge"` can be used to apply inserts, updates, deletes, loads, and truncates row by row when subscribing a Tabsdata Table. Merge mode requires an additional `merge_cfg` argument, which specifies the key columns used to match rows (`on`) and the column that tells Tabsdata which operation to apply to each row (`op_column`). `merge_cfg` is a list with one `MergeCfg` per table in `tables`, in the same order. A single table takes a one-entry list.
+
+The `op_column` holds one of these values for each row:
+
+| Value | Operation |
 | --- | --- |
-| `SNOWFLAKE_33` | `stage` and `staging` are both set (collection create or update). Keep one. |
-| `SNOWFLAKE_1` | A field of the connection is missing or not valid (collection create or update). The message names it, such as `staging.region: Field required`, or `staging.storage_integration` for Google Cloud Storage. |
-| `SNOWFLAKE_32` | The location's `cfg` sets an endpoint (collection create or update). Remove that key. |
-| `SNOWFLAKE_36` | A `conn_cfg` key does not start with `snowflake.connector.` (collection create or update). |
-| `SNOWFLAKE_37` | A `conn_cfg` key names a value the connector sets itself (collection create or update). Remove it. |
-| `SNOWFLAKE_34` | Snowflake refused to create the external stage (subscriber run). The message gives the location and Snowflake's reason, such as an integration that does not allow the location. |
-| `SNOWFLAKE_35` | Tabsdata could not write, list or delete files in the location (subscriber run). Check its credentials, their permissions, and the network policy. |
+| `i` | Inserts the row, when no row of the table has its key. |
+| `u` | Updates the row of the table with its key. |
+| `d` | Deletes the row of the table with its key. |
+| `l` | Load: the table is reloaded from the rows that follow. |
+| `t` | Truncate: the table is emptied. |
 
-## Staging locations
+Merge configuration example
 
-A staging location is a bucket or container of your own, set on the connection as `staging`. A publisher always uses one. A subscriber uses one when `staging` is set.
+write\_orders.py
 
-| Location | Class |
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import MergeCfg, SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=["ORDERS", "ORDER_LINES"],
+        if_table_exists="merge",
+        merge_cfg=[
+            MergeCfg(on=["order_id"], op_column="op"),
+            MergeCfg(on=["order_id", "line_no"], op_column="op"),
+        ],
+    ),
+    input_tables=["order_changes", "order_line_changes"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+Column names in `on` are compared without case. The `op_column` is only read. The Snowflake table does not need it.
+
+Rows marked `l` or `t` carry no data of their own. They reset the table: changes earlier in the batch are dropped. The table's rows are then replaced, in one `INSERT OVERWRITE` statement, by the rows that follow. See [Merging into SQL destinations](https://docs.tabsdata.com/guide/functions/sql-merge) for how a batch with several changes to one key is applied.
+
+If a merge also needs to support schema changes, pass `schema_evolution="update"` and the `snowflake.schema_evolution_engine` setting. See [Schema evolution](#schema-evolution).
+
+Merge with schema evolution example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import MergeCfg, SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=["ORDERS"],
+        if_table_exists="merge",
+        merge_cfg=[MergeCfg(on=["order_id"], op_column="op")],
+        schema_evolution="update",
+        dest_cfg={"snowflake.schema_evolution_engine": "iceberg"},
+    ),
+    input_tables=["order_changes"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+#### Schema evolution
+
+The `schema_evolution` parameter decides write behavior when the Tabsdata Table and Snowflake Table schemas diverge:
+
+-   `"strict"` (default) mode fails the function run if the Tabsdata Table has a column the Snowflake Table lacks, or a wider type. The exception is the `watermark_column` parameter, which creates a new Snowflake Table column that stamps the Tabsdata transaction ID for the row.
+-   `"update"` changes the Snowflake Table to fit. How it does so depends on `if_table_exists`.
+
+| `if_table_exists` | What `"update"` does |
 | --- | --- |
-| Amazon S3 | `S3Location` |
-| Azure Blob Storage | `AzBlobLocation` |
-| Google Cloud Storage | `GCSLocation` |
+| `"append"`, `"replace"` | Tabsdata sets `ENABLE_SCHEMA_EVOLUTION` on the table. Snowflake's `COPY INTO` then adds new columns and makes columns nullable. It never widens a type. |
+| `"merge"` | Tabsdata runs `ALTER TABLE` to add new columns and widen column types. It needs `dest_cfg={"snowflake.schema_evolution_engine": "iceberg"}`. |
 
-### How Snowflake reaches the location
+Snowflake's own schema evolution does not apply to `MERGE`. A merge under `"update"` without the `iceberg` engine is refused when the function is registered. So is the engine with `"append"`, `"replace"` or `"strict"`.
+
+A column the Tabsdata Table lacks is written as null under either setting. A merge keeps the stored value of that column in the rows it updates.
+
+See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution) for how the setting works on every destination.
+
+#### Retried writes
+
+The `watermark_column` parameter makes a subscriber safe to rerun. Tabsdata stamps the column with the Tabsdata transaction ID on every row it writes. Before writing a table, Tabsdata checks whether the table already has a row with that ID. If it does, the table is skipped.
+
+Every table in `tables` is stamped in the same column. `watermark_column` cannot be used with `if_table_exists="replace"`. It cannot be a merge key or the `op_column` either. See [Retrying a write](https://docs.tabsdata.com/guide/functions/sql-merge#retrying-a-write).
+
+Watermark example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.snowflake import SnowflakeDest
+
+
+@subscriber(
+    destination=SnowflakeDest(
+        tables=["ORDERS"],
+        watermark_column="td_trx_id",
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+#### Data types
+
+A table Tabsdata creates takes its column types from the staged Parquet files, through Snowflake's `INFER_SCHEMA`. Its column names are stored in uppercase. Tabsdata loads each Tabsdata Table column into the Snowflake Table column of the same name, compared without case.
+
+### Staging
+
+A subscriber writes each table as Parquet files to a staging area. Snowflake loads them with `COPY INTO`. The connection decides where:
+
+| Connection | Staging area | Who moves the files |
+| --- | --- | --- |
+| `staging` set | Your own bucket or container | Tabsdata writes the files there. Snowflake loads them through a temporary external stage that the connector creates for the session. |
+| `stage` set | That permanent internal stage | Tabsdata uploads the files with `PUT`. |
+| Neither | A temporary internal stage | Tabsdata uploads the files with `PUT`. |
+
+`stage` and `staging` cannot be set together.
+
+#### On Kubernetes or in Snowflake
+
+When Tabsdata runs on Kubernetes or in Snowflake, you must set `staging`.
+
+There, Tabsdata reaches only the hosts its network policies allow. With `staging`, the storage endpoints are explicit, those of your own bucket or container. You can add them to the ingress and egress network policies. An internal stage, temporary or permanent, uses storage endpoints that Snowflake chooses. They may vary. They are hard to pinpoint in a policy.
+
+Tabsdata does not check this when you create the collection. Without `staging`, the subscriber fails when it runs, if the policy blocks the storage endpoint.
+
+#### Network access
+
+Allow Tabsdata to reach these hosts, on port 443:
+
+| For | Hosts |
+| --- | --- |
+| Snowflake | `<account>.snowflakecomputing.com` |
+| Amazon S3 | `<bucket>.s3.<region>.amazonaws.com`, `s3.<region>.amazonaws.com` |
+| Azure Blob Storage | `<storage account>.blob.core.windows.net` |
+| Google Cloud Storage | `storage.googleapis.com`, `oauth2.googleapis.com` |
+
+-   **Egress:** add the hosts to the Kubernetes network policy, or to the firewall in front of the cluster. When Tabsdata runs in Snowflake, they go in the external access integration that the account administrator approves.
+-   **Ingress:** if the bucket or container restricts who can reach it, let in both Tabsdata, which writes the files, and Snowflake, which reads them.
+
+#### How Snowflake reaches the location
 
 | Location | Without `storage_integration` | With `storage_integration` |
 | --- | --- | --- |
@@ -26629,12 +27596,11 @@ A staging location is a bucket or container of your own, set on the connection a
 
 Tabsdata itself always uses the location's `credentials`.
 
--   An account that sets `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION` or `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION` needs a `storage_integration` on S3 and Azure too.
--   On Azure without an integration, a run that lasts more than a day outlives its SAS token. An integration avoids that.
+An account that sets `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION` or `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION` needs a `storage_integration` on S3 and Azure too. On Azure without an integration, a run that lasts more than a day outlives its SAS token.
 
-Creating the integration is Snowflake administration. See Snowflake's [CREATE STORAGE INTEGRATION](https://docs.snowflake.com/en/sql-reference/sql/create-storage-integration).
+An account administrator creates the integration. See Snowflake's [CREATE STORAGE INTEGRATION](https://docs.snowflake.com/en/sql-reference/sql/create-storage-integration).
 
-Example: a storage integration for S3
+Storage integration example for S3
 
 An account administrator runs this once. The IAM role must trust the identity that `DESC INTEGRATION` prints.
 
@@ -26651,136 +27617,140 @@ DESC INTEGRATION TABSDATA_STAGING_INT;
 GRANT USAGE ON INTEGRATION TABSDATA_STAGING_INT TO ROLE <role>;
 ```
 
-### Network access
+#### Permissions on the bucket
 
-When Tabsdata runs on Kubernetes or in Snowflake, it reaches only the hosts its network policies allow. Allow Tabsdata to reach these hosts, on port 443:
+On Amazon S3, the bucket must allow these actions. Without a storage integration, one access key does both jobs and needs both lists.
 
-| For | Hosts |
+| Who | On the bucket | On the objects under `base_path` |
+| --- | --- | --- |
+| Tabsdata: the location's access key | `s3:ListBucket` | `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:AbortMultipartUpload` |
+| Snowflake: the integration's IAM role, or the same key | `s3:ListBucket`, `s3:GetBucketLocation` | `s3:GetObject`, `s3:GetObjectVersion`, `s3:DeleteObject` |
+
+On Azure, Tabsdata uses the storage account key. The integration's service principal needs `Storage Blob Data Contributor` on the container.
+
+On Google Cloud Storage, Tabsdata's service account needs `Storage Legacy Bucket Reader` and `Storage Object User` on the bucket. The integration's service account needs to read the bucket. It also needs to list, read and delete the bucket's objects.
+
+#### The staging folder
+
+Each subscriber stages in a folder of its own, named by the function's id: `<base_path>/<function id>/` in the bucket, or `@<stage>/<function id>/` on an internal stage. It empties that folder before each write. It deletes the files of the write when it ends, also when it fails. Nothing else under `base_path`, or on the stage, is touched. Several subscribers can share one location.
+
+A run that is killed can leave files behind. The subscriber's next run deletes them. If it will not run again, delete its folder. A lifecycle rule on the bucket can also expire the files after a few days.
+
+### Operational notes
+
+-   Every function in the collection uses the same connection. Use another collection when functions need another account or another role.
+
+### Errors
+
+| Code | When |
 | --- | --- |
-| Snowflake | `<account>.snowflakecomputing.com` |
-| Amazon S3 | `<bucket>.s3.<region>.amazonaws.com`, `s3.<region>.amazonaws.com` |
-| Azure Blob Storage | `<storage account>.blob.core.windows.net` |
-| Google Cloud Storage | `storage.googleapis.com`, `oauth2.googleapis.com` |
-
--   **Egress:** add the hosts to the Kubernetes network policy, or to the firewall in front of the cluster. When Tabsdata runs in Snowflake, they go in the external access integration that the account administrator approves.
--   **Ingress:** if the bucket or container restricts who can reach it, let in both Tabsdata and Snowflake.
+| `SNOWFLAKE_1` | A field of the connection is missing or not valid (collection create or update). The message names it, such as `staging.region: Field required`, or `staging.storage_integration` for Google Cloud Storage. |
+| `SNOWFLAKE-9` | `account` is not a valid account identifier (collection create or update). |
+| `SNOWFLAKE-10` | `role`, `database`, `schema`, `warehouse`, `stage` or `watermark_column` is not a valid Snowflake identifier (collection create or update, or function registration). |
+| `SNOWFLAKE_2` | `schema` is set without `database` (collection create or update). |
+| `SNOWFLAKE_33` | `stage` and `staging` are both set (collection create or update). Keep one. |
+| `SNOWFLAKE_32` | The location's `cfg` sets an endpoint (collection create or update). Remove that key. |
+| `SNOWFLAKE_36` | A `conn_cfg` key does not start with `snowflake.connector.` (collection create or update). |
+| `SNOWFLAKE_37` | A `conn_cfg` key names a value the connector sets itself (collection create or update). Remove it. |
+| `SNOWFLAKE_3` | A subscriber setting is not valid (function registration). The message names it. |
+| `SNOWFLAKE_12` | `if_table_exists="merge"` is set without `merge_cfg` (function registration). |
+| `SNOWFLAKE_13` | `merge_cfg` is set without `if_table_exists="merge"` (function registration). |
+| `SNOWFLAKE_14` | `merge_cfg` has a different number of entries than `tables` (function registration). |
+| `SNOWFLAKE_23` | `watermark_column` is set with `if_table_exists="replace"` (function registration). |
+| `SQL_COMMON_11` | `schema_evolution` and `snowflake.schema_evolution_engine` do not fit `if_table_exists` (function registration). For example, a merge under `"update"` without the `iceberg` engine. |
+| `CONN-29` | A table name has more than three parts (function registration). |
+| `CONN-37` | A table is listed twice in `tables`, also in another case (function registration). |
+| `SQL_COMMON_5` | A `MergeCfg` has an empty `on` (function registration). |
+| `SQL_COMMON_6` | The `op_column` is also named in `on` (function registration). |
+| `SQL_COMMON_7`, `SQL_COMMON_8` | `watermark_column` is a merge key, or the `op_column` (function registration). |
+| `SNOWFLAKE_5` | Tabsdata could not connect to Snowflake (subscriber run). Check `account`, `credentials` and the network policy. |
+| `SNOWFLAKE_7` | The session could not use the connection's `database` or `schema` (subscriber run). They do not exist, or the role cannot use them. |
+| `SNOWFLAKE_6` | A statement failed in Snowflake (subscriber run). The message gives the tables of the write and the cause. |
+| `SNOWFLAKE_34` | Snowflake refused to create the external stage (subscriber run). The message gives the location and Snowflake's reason, such as an integration that does not allow the location. |
+| `SNOWFLAKE_35` | Tabsdata could not write, list or delete files in the location (subscriber run). Check its credentials, their permissions, and the network policy. |
+| `SNOWFLAKE_16` | The destination table of a merge shares no column with the returned table (subscriber run). |
+| `SNOWFLAKE_18` | A returned table lacks the `op_column` (subscriber run). |
+| `SNOWFLAKE_19` | A returned table lacks a merge key (subscriber run). |
+| `SNOWFLAKE_20` | A merge column matches two columns of the returned table that differ only in case (subscriber run). |
+| `SQL_COMMON_10` | Under `schema_evolution="strict"`, a returned table has a column the destination table lacks, or a wider type (subscriber run). |
 
 ---
 
 # StarRocks Destination
 
-> Reference for the Tabsdata StarRocks connector.
+> Reference for the Tabsdata StarRocks destination: staging, write modes, schema evolution, and the connection.
 
 Source: https://docs.tabsdata.com/guide/destinations/starrocks
 
-The StarRocks connector lets Tabsdata Subscribers write data from Tabsdata Tables into StarRocks.
-
-The connector stages the data as Parquet files in cloud storage, then loads it into StarRocks through its native `FILES()` table function. Destination tables in StarRocks must already exist as the connector does not create them automatically.
-
-The subscriber is registered in a collection created with a `StarRocksDestConn` connection. The connection, and how to create the collection, are described in [Connection](#connection), at the end of this page.
+The `StarRocksDest` connector can be used by a subscriber function to write data from Tabsdata tables into StarRocks tables.
 
 write\_orders.py
 
 ```python
-from tabsdatak.api import subscriber
+from tabsdatak.api import TableFrameSpec, subscriber
 from tabsdatak.conn.starrocks import StarRocksDest
+
 
 @subscriber(
     destination=StarRocksDest(
-        tables=[
-            "orders",
-        ],
-        if_table_exists="append",
-        schema_evolution="strict",
+        tables=["orders"],
     ),
-    input_tables=["sales/orders"],
+    input_tables=["orders"],
 )
-def write_orders(orders):
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
     return orders
 ```
 
 ## Prerequisites
 
--   The StarRocks frontend is reachable from the Tabsdata server.
--   The target database and every destination table exist. The connector creates neither. The connector cannot infer a table's key model or distribution strategy.
--   Tabsdata can write to the staging location and StarRocks can read the staged Parquet files.
--   The StarRocks user can insert into the destination tables and truncate them when replace mode is used.
+-   The destination database and tables. The connector does not create them.
+-   A staging bucket or container in Amazon S3, Azure Blob Storage or Google Cloud Storage.
 
-## Subscriber function
+## Step 1: Complete StarRocks and Storage Configuration
 
-Configure `StarRocksDest` as the `destination` of a Subscriber Function. Each returned frame maps to one entry in `tables`, in order.
+Before building in Tabsdata, several configuration steps need to be completed within StarRocks and your cloud storage. This includes the following steps:
 
-write\_orders.py
+1.  **StarRocks user:** the StarRocks user for the connection requires `INSERT` permissions on the destination tables
+2.  **Staging credentials:** the credentials for the staging location require permissions to list, read, write and delete objects
 
-```python
-from tabsdatak.api import subscriber
-from tabsdatak.conn.starrocks import StarRocksDest
+Please use the following instructions below to do so.
 
-@subscriber(
-    destination=StarRocksDest(
-        tables=[
-            "orders",
-        ],
-    ),
-    input_tables=["sales/orders"],
-)
-def write_orders(orders):
-    return orders
-```
+StarRocks Setup Instructions
 
--   required
-    
--   optional
-    
--   optional
-    
--   optional
-    
+### Step 1: Create the StarRocks user
 
-## Function Config Parameters
+The StarRocks user loads the staged files into the destination tables. Create a user with the following privileges:
 
-### `tables`
+-   `INSERT` on every destination table.
+-   `DELETE` on the tables written with `if_table_exists="replace"`. StarRocks checks it for `TRUNCATE`.
+-   `ALTER` on the tables written with `schema_evolution="update"`.
+-   At least one privilege in the connection's `database`. Without any, StarRocks drops the connection.
 
-Names of existing StarRocks tables, one per returned frame. A table cannot be listed twice. Names can be `table` or `database.table`; an unqualified name uses the Connection's `database`. Backtick-quote individual name parts containing special characters.
+A privilege given through a role counts only when the role is one of the user's default roles.
 
-Create the destination tables before running the Subscriber. StarRocks table creation requires a physical layout, including a key definition and distribution strategy, that the connector cannot infer from a frame.
+Note the user name and password for now. They go into your connection's `credentials` field.
 
-### `if_table_exists`
+### Step 2: Create the staging credentials
 
-`"append"` (the default) inserts rows into the existing table. `"replace"` truncates the existing table and then inserts the returned rows. Neither mode creates a missing table.
+The staging credentials list, read, write and delete objects under the staging `base_path`. Create credentials for your staging location:
 
-### `schema_evolution`
+-   Amazon S3: an AWS access key (`AwsAccessSecretKey`)
+-   Azure Blob Storage: an account key (`AzureAccountKey`)
+-   Google Cloud Storage: a service-account JSON key (`GCPJson`) for Tabsdata, and HMAC keys (`GCPHmac`) for StarRocks
 
-`"strict"` (the default) refuses a write that adds a column, or brings a wider type whose values do not fit the column, with `SQL_COMMON_10`, before anything is loaded; a column the frame lacks gets its default or NULL. `"update"` adds nullable columns and widens integers, `FLOAT` to `DOUBLE`, `VARCHAR` and `DECIMAL`, waiting up to 30 minutes for the `ALTER` job to finish. Before 2.3.0 `"update"` was called `"iceberg"`, which now fails validation. See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution).
+On S3 and Azure, StarRocks reads the staged files with the same credentials. See [Staging](#staging).
 
-### `dest_cfg`
+Note the credentials for now. They go into your connection's `staging` `credentials` field. For Google Cloud Storage, the HMAC keys go into `hmac_credentials`.
 
-Optional destination configuration. The supported key is `starrocks.logging_level`. StarRocks always uses Iceberg schema evolution. `starrocks.schema_evolution_engine` is refused at registration.
+## Step 2: StarRocks Connection Setup
 
-## Write behavior
+In order for a subscriber to write to StarRocks, Tabsdata needs to know what frontend to connect to, what credentials to use, and where to stage the files. This data is provided through a connection.
 
-Each entry in `tables` is one destination slot and maps by position to a value returned by the Subscriber Function. Returning `None` for a slot skips that write.
+A **connection** is a `.yaml` document that is bound to your function's collection and contains the credentials for StarRocks and the staging location. Tabsdata functions within that collection use the connection to access StarRocks at runtime.
 
-`if_table_exists="append"` inserts rows into the existing table. `"replace"` truncates it first. Neither mode creates a missing table.
+A subscriber uses a `StarRocksDestConn` connection.
 
-`schema_evolution="strict"` refuses a new column, or a wider type whose values do not fit, before the load, on `"replace"` too, where the check runs before the truncate. Writes are not atomic: a failed `"replace"` can leave the table empty, and tables load one after another. `"update"` applies supported changes to the table.
-
-### Schema evolution
-
-`schema_evolution` decides what a write does when the returned frame has a column the destination table lacks, or a type wider than the column's. `"strict"`, the default, refuses a new column, and refuses a wider type unless its values fit the column. `"update"` changes the table to fit the frame. On StarRocks, `"update"` uses [Iceberg schema evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution#native-and-iceberg-schema-evolution), applied by the connector, on `"append"` and `"replace"`: `ADD COLUMN … NULL` adds columns, and `MODIFY COLUMN` widens integers, `FLOAT` to `DOUBLE`, `VARCHAR` and `DECIMAL`, waiting up to 30 minutes for the `ALTER` job. `"merge"` is not supported.
-
-## Operational notes
-
--   Writes are staged as Parquet, then loaded through StarRocks `FILES()`. The staged files are deleted after each table's load, whether it succeeded or failed. The staging credentials need delete permission.
--   S3 and Azure staging use one credential set. GCS needs service-account JSON for the upload and HMAC credentials for StarRocks's S3-compatible read.
--   Each run of a subscriber stages in a folder of its own, `<base_path>/<function id>/<run>/`. It empties the function's folder before each write. Nothing else under `base_path` is touched.
--   Tabsdata does not contact StarRocks or the staging service when the collection is created. Those checks happen when the subscriber runs.
-
-## Connection
-
-`StarRocksDestConn` defines the StarRocks frontend address, database credentials, and cloud staging location. Register the Connection on the Collection where the Subscriber runs.
-
-conn-starrocks.yaml
+conn-starrocks-out.yaml
 
 ```yaml
 kind: connectionDef
@@ -26802,100 +27772,494 @@ spec:
     spec:
       bucket: 'acme-staging'
       region: 'us-east-1'
+      base_path: '/tabsdata/starrocks'
       credentials:
         kind: awsAccessSecretKeyCredentials
         apiVersion: '1.0'
         type: tabsdatak.conn.common.types:AwsAccessSecretKey
         spec:
-          access_key_id: 'secret:example-access-key'
-          secret_access_key: 'secret:example-secret-key'
-      base_path: '/starrocks'
+          access_key_id: '$secret:AWS_ACCESS_KEY_ID'
+          secret_access_key: '$secret:AWS_SECRET_ACCESS_KEY'
 ```
 
 -   required
     
 -   optional
     
--   optional
-    
--   required
-    
 -   required
     
 -   optional
     
+-   required
+    
+-   optional
+    
 
-### Create the collection
+### Connection Setup Instructions
 
-A subscriber is registered in a destination collection, and a destination collection is created with its connection. Every function registered in the collection uses that connection.
-
-Generate a connection template, which lists all the connection fields:
-
-```bash
-tdk connection template --type starrocks-bulk-out --file conn-starrocks.yaml
-```
-
-Edit the template file with the StarRocks connection information, check it, and create the collection with it:
-
-```bash
-tdk connection validate --file conn-starrocks.yaml
-```
-
-```bash
-tdk collection create --name starrocks_out --conn-file conn-starrocks.yaml
-```
-
-Then register the subscriber in the collection:
-
-```bash
-tdk fn register --coll starrocks_out --path write_orders.py::write_orders
-```
-
--   The collection goes in the `destinations` group, because the connection is a destination connection. `--group` can be left out; if it is given, it must be `destinations`.
--   `secret:<value>` gives a secret value in the file itself. `$secret:<ENV_VAR>` reads it from an environment variable when the collection is created. Either way, Tabsdata stores the secret separately. The stored connection only shows a placeholder.
--   Functions in the collection must use the connector of its connection: `StarRocksDest` for a collection created with `StarRocksDestConn`. Transformers go in a collection of their own.
--   To change the connection later, for example to rotate a password, run `tdk collection update --name starrocks_out --conn-file conn-starrocks.yaml`. The connector cannot change; to use another one, create another collection.
--   Creating a source or destination collection requires permission to manage the project.
+1.  Generate a blank connection template:
+    
+    ```bash
+    tdk connection template --type starrocks-bulk-out --file conn-starrocks-out.yaml
+    ```
+    
+2.  Edit the file with your StarRocks connection details and credentials. Fill in the following fields:
+    
+    -   `host`: address of the StarRocks frontend
+    -   `user`: the user from [StarRocks Setup Instructions](#starrocks-setup-instructions)
+    -   `password`: the user's password
+    -   `staging.spec.bucket`: the S3 staging bucket
+    -   `staging.spec.region`: AWS region of the bucket
+    -   `staging.spec.credentials.spec.access_key_id`: the AWS access key ID from [StarRocks Setup Instructions](#starrocks-setup-instructions)
+    -   `staging.spec.credentials.spec.secret_access_key`: the AWS secret access key
+    
+    The optional fields are described in [Connection parameters](#connection-parameters).
+    
+3.  Validate the connection details:
+    
+    ```bash
+    tdk connection validate --file conn-starrocks-out.yaml
+    ```
+    
+4.  Create a new collection or update an existing collection to use the connection document:
+    
+    ```bash
+    # create a new collection
+    tdk collection create --name starrocks_out --conn-file conn-starrocks-out.yaml
+    
+    # update an existing collection
+    tdk collection update --name starrocks_out --conn-file conn-starrocks-out.yaml
+    ```
+    
 
 note
 
 When Tabsdata runs in a restricted network, such as a cloud VPC or Snowflake, the endpoints of this connection may have to be registered and approved in the network configuration. See [Network Endpoints](https://docs.tabsdata.com/guide/network-endpoints).
 
-### Connection Config Parameters
+More on connections and collections
 
-#### `host`, `port`, and `database`
+-   Collections that host subscribers must belong to the `destinations` group. If you provide a connection document when creating a collection, Tabsdata automatically infers the correct group. Otherwise, a `--group` flag needs to be passed in the command.
+-   When you register a connection, Tabsdata extracts its secrets and saves them in a secret store. In the YAML file, use `secret:<value>` to provide a secret directly or `$secret:<ENV_VAR>` to reference an environment variable.
+-   To update a connection, for example when rotating a password, run `tdk collection update --name starrocks_out --conn-file conn-starrocks-out.yaml`. You can change values in the connection document. The collection's connection type is fixed at creation.
+-   Collections and connections have a two-way 1:1 relationship. A collection can only have one connection. A connection can only belong to a single collection. Any functions inside a collection only have access to the connection currently attached to that collection.
+-   Functions in the collection must use `StarRocksDest`, the connector of its `StarRocksDestConn` connection. Transformers go in a collection of their own.
+-   A publisher reads StarRocks with a `StarRocksSrcConn` connection, in a collection of its own. See [StarRocks Source](https://docs.tabsdata.com/guide/sources/starrocks).
+-   Tabsdata checks the connection document when the collection is created. It does not connect to StarRocks or the staging location then. Connection, privilege and staging errors appear when the subscriber runs.
+-   Creating a source or destination collection requires permission to manage the project.
 
-`host` identifies the StarRocks frontend. `port` is the MySQL-protocol port, from 1 to 65535, and defaults to `"9030"`. `database` defaults to `"default"` and supplies the database for unqualified destination table names. These fields accept strings or secret references.
+## Step 3: StarRocks Subscriber Setup
 
-#### `credentials`
+Once your connection is registered in Tabsdata, the next step is to make a Tabsdata subscriber function. The subscriber is where you specify the Tabsdata tables you want to write and which StarRocks tables you want to write them into.
 
-A `UserPassword` containing the StarRocks username and password. Cloud storage credentials are configured separately under `staging`.
+write\_orders.py
 
-#### `staging`
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.starrocks import StarRocksDest
 
-Use one of the location classes from `tabsdatak.conn.starrocks`:
 
-| Location | Required fields | Credentials |
-| --- | --- | --- |
-| `S3Location` | `bucket`, `region`, `credentials` | `AwsAccessSecretKey` |
-| `AzBlobLocation` | `container`, `credentials` | `AzureAccountKey` |
-| `GCSLocation` | `bucket`, `credentials`, `hmac_credentials` | `GCPJson` for uploads and `GCPHmac` for StarRocks reads |
+@subscriber(
+    destination=StarRocksDest(
+        tables=[
+            "orders",
+        ],
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
 
-Tabsdata must be able to upload the staged files, and StarRocks must be able to read them. For GCS, both credential types are required: uploads use the native GCS API, while StarRocks reads through the S3-compatible endpoint.
+-   required
+    
+-   optional
+    
+-   optional
+    
+-   optional
+    
 
-Each location accepts `base_path`, which defaults to `/`, and an optional `cfg` dictionary for storage-client configuration. The keys are listed in [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options). A non-root `base_path` starts with `/`, has no trailing `/`, and contains no empty path segments.
+`write_orders` writes the `orders` Tabsdata table into the `orders` table of the connection's database.
 
-#### `conn_cfg`
+### Subscriber Setup Instructions
 
-Optional settings of the MySQL client the connector reaches the frontend with. Each key is a keyword of `pymysql.connect`, with no prefix, such as `connect_timeout`, `read_timeout`, `write_timeout` or `ssl`:
+1.  Create a new Python file and write your subscriber function code.
+    
+2.  Register the subscriber in the collection that contains your StarRocks connection:
+    
+    ```bash
+    tdk fn register --coll starrocks_out --path write_orders.py::write_orders
+    ```
+    
+
+## Reference
+
+Refresher on Connector Usage
+
+A Tabsdata connector is used in tandem with several other Tabsdata objects to work properly. It helps to view building a working integration into StarRocks as three distinct layers.
+
+**Layer 1: Connector Layer**
+
+A connector is a Python object that is passed into a Tabsdata function, like a subscriber or a publisher, to read or write data in external systems. The connector defines the logic for converting external system data into Tabsdata tables or Tabsdata tables into external system data formats, whether they be files, tables, etc. You can view connectors as one layer of a data flow, defining the logic for transporting data between Tabsdata and other systems.
+
+**Layer 2: Function Layer**
+
+Functions define what data should be transported by the connector and where. Functions define Tabsdata tables to use as input or output. During a function's execution, the table data is briefly converted into a `TableFrame`, which can be transformed with expression-based Python like a Polars or pandas DataFrame/LazyFrame before being passed as the function output. This is what enables complex data transformation in Tabsdata.
+
+**Layer 3: Connection Layer**
+
+Connections handle security and credentials for functions so that functions can securely access and connect to external systems during execution.
+
+In order to use a connector, the following steps must be completed:
+
+1.  Create a Tabsdata connection to StarRocks in Tabsdata.
+2.  Build a Tabsdata subscriber that uses the StarRocks connector and the connection created in the previous step to write into StarRocks.
+
+Tables vs Tableframes
+
+Tabsdata functions often read from or write to tables in external systems. In this documentation, **Tabsdata table** refers to a table managed by Tabsdata, while **external table** refers to a table in the source or destination system.
+
+A Tabsdata table may also be referred to as a `TableFrame`, an object similar to a Polars `LazyFrame`. Tabsdata stores table data in Parquet files and converts the Parquet into `TableFrame` objects during function execution. Like a `LazyFrame`, a `TableFrame` has a schema and supports expressions for transforming data.
+
+### StarRocks Connection
+
+conn-starrocks-out.yaml
 
 ```yaml
+kind: connectionDef
+apiVersion: '1.0'
+type: tabsdatak.conn.starrocks:StarRocksDestConn
+spec:
+  host: 'starrocks-fe.internal'
+  port: '9030'
+  credentials:
+    kind: userPasswordCredentials
+    apiVersion: '1.0'
+    type: tabsdatak.conn.common.types:UserPassword
+    spec:
+      user: 'secret:tabsdata_writer'
+      password: 'secret:example-password'
+  database: 'sales'
+  staging:
+    kind: starRocksS3Location
+    apiVersion: '1.0'
+    type: tabsdatak.conn.starrocks:S3Location
+    spec:
+      bucket: 'acme-staging'
+      region: 'us-east-1'
+      base_path: '/tabsdata/starrocks'
+      credentials:
+        kind: awsAccessSecretKeyCredentials
+        apiVersion: '1.0'
+        type: tabsdatak.conn.common.types:AwsAccessSecretKey
+        spec:
+          access_key_id: '$secret:AWS_ACCESS_KEY_ID'
+          secret_access_key: '$secret:AWS_SECRET_ACCESS_KEY'
+      cfg:
+        obstore.aws_client_timeout: '60s'
   conn_cfg:
     connect_timeout: 30
     read_timeout: 1800
 ```
 
-Timeouts are set here, and only here. The function config has none.
+### Connection parameters
+
+parameter
+
+`host`strrequired
+
+DNS hostname or IPv4 address of the StarRocks frontend.
+
+parameter
+
+`port`stroptionaldefault: 9030
+
+MySQL-protocol port of the frontend, from 1 to 65535.
+
+parameter
+
+UserPasswordrequired
+
+StarRocks user and its password. See Step 1 of [StarRocks Setup Instructions](#starrocks-setup-instructions) for its privileges.
+
+parameter
+
+`credentials.spec.user`strrequired
+
+StarRocks user name.
+
+parameter
+
+`credentials.spec.password`strrequired
+
+Password of the StarRocks user.
+
+parameter
+
+`database`stroptionaldefault: default
+
+Database of the table names in `tables` without one. Letters, digits and underscores, not starting with a digit.
+
+parameter
+
+S3Location | AzBlobLocation | GCSLocationrequired
+
+Bucket or container the Parquet files are staged in. StarRocks loads them from there. See [Staging](#staging).
+
+parameter
+
+`staging.spec.bucket`strrequired
+
+Name of the bucket. `S3Location` and `GCSLocation` only.
+
+parameter
+
+`staging.spec.container`strrequired
+
+Name of the container. `AzBlobLocation` only.
+
+parameter
+
+`staging.spec.region`strrequired
+
+AWS region of the bucket, such as `us-east-1`. `S3Location` only.
+
+parameter
+
+`staging.spec.credentials`AwsAccessSecretKey | AzureAccountKey | GCPJsonrequired
+
+Credentials Tabsdata writes, lists, reads and deletes the staged files with. On S3 and Azure, StarRocks reads the files with them too. See [Staging](#staging).
+
+parameter
+
+`staging.spec.hmac_credentials`GCPHmacrequired
+
+HMAC keys StarRocks reads the staged files with, through the S3-compatible endpoint of Google Cloud Storage. `GCSLocation` only.
+
+parameter
+
+`staging.spec.base_path`stroptionaldefault: /
+
+Folder to stage under, in the bucket or container. It starts with `/` and does not end with `/`. See [The staging folder](#the-staging-folder).
+
+parameter
+
+`staging.spec.cfg`dictoptional
+
+`obstore.*` keys for the client Tabsdata writes, reads and deletes the files with. StarRocks does not use them. See [Object Store Options](https://docs.tabsdata.com/guide/connectors/object-store-options).
+
+parameter
+
+`conn_cfg`dictoptional
+
+Keyword arguments of the `pymysql` driver. See [`conn_cfg` keywords](#conn_cfg-keywords).
+
+#### `conn_cfg` keywords
+
+`conn_cfg` passes its keys to `pymysql.connect`, the driver the connector reaches the frontend with. Each key is a keyword of `pymysql.connect`, with no prefix. These keywords set timeouts, TLS and the session:
+
+| Key | Sets |
+| --- | --- |
+| `connect_timeout` | Seconds to wait for the connection to open. Defaults to `10`. |
+| `read_timeout` | Seconds to wait for a read from the server. Defaults to no limit. |
+| `write_timeout` | Seconds to wait for a write to the server. Defaults to no limit. |
+| `ssl_ca` | Path of the PEM file with the CA certificate that signed the server's certificate. |
+| `ssl_cert` | Path of the PEM file with the client certificate. |
+| `ssl_key` | Path of the PEM file with the private key of the client certificate. |
+| `ssl_verify_cert` | `true` checks that the server's certificate is valid. |
+| `ssl_verify_identity` | `true` checks that the server's host name matches its certificate. |
+| `ssl_disabled` | `true` turns TLS off, even when the server offers it. |
+| `init_command` | SQL statement run when each connection opens, such as `SET time_zone = '+00:00'`. |
+
+File paths are paths on the Tabsdata server. A key that is not a keyword of `pymysql.connect` fails the subscriber run. Timeouts are set here. The subscriber has none of its own. The other keywords are listed in the [PyMySQL documentation](https://pymysql.readthedocs.io/en/latest/modules/connections.html).
+
+### Subscriber function
+
+write\_orders.py
+
+```python
+import logging
+
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.starrocks import StarRocksDest
+
+
+@subscriber(
+    destination=StarRocksDest(
+        tables=["orders"],
+        if_table_exists="append",
+        schema_evolution="strict",
+        dest_cfg={
+            "starrocks.logging_level": logging.INFO,
+        },
+    ),
+    input_tables=["orders"],
+)
+def write_orders(orders: TableFrameSpec) -> TableFrameSpec:
+    return orders
+```
+
+### Subscriber parameters
+
+parameter
+
+`tables`list\[str\]required
+
+Destination tables, as `table` or `database.table`. Each table must exist. Each element maps by position to a value the subscriber function returns. See [Table names](#table-names).
+
+parameter
+
+`if_table_exists`"append" | "replace"optionaldefault: append
+
+What a write does to the rows already in the table. See [Subscriber Write Behavior](#subscriber-write-behavior).
+
+parameter
+
+`schema_evolution`"strict" | "update"optionaldefault: strict
+
+What a write does when the returned table has a column the destination table lacks, or a wider type. See [Schema evolution](#schema-evolution).
+
+parameter
+
+dictoptional
+
+Additional destination configuration.
+
+parameter
+
+`starrocks.logging_level`intoptionaldefault: logging.ERROR
+
+Log level of the connector in the function's log, as a Python logging level.
+
+### Subscriber Write Behavior
+
+The `if_table_exists` argument controls how Tabsdata writes to an existing StarRocks table.
+
+-   `"append"` (default) adds rows to the existing table.
+-   `"replace"` empties the existing table with `TRUNCATE`, then writes the incoming rows.
+
+The destination table must exist when the subscriber runs. Tabsdata does not create StarRocks tables. A StarRocks table needs a key model and a `DISTRIBUTED BY` clause. Tabsdata cannot infer them from the data. A write to a missing table fails with StarRocks's table-not-found error.
+
+During runtime, the subscriber stages each Tabsdata table as a Parquet file. StarRocks then loads the file into the table with `INSERT INTO ... SELECT * FROM FILES(...)`. See [Staging](#staging).
+
+A StarRocks subscriber can pass a `TableFrame` or `None` as output. Passing `None` implies no data has changed and leaves its StarRocks table untouched.
+
+Tabsdata writes each table in statements of its own, one table after another. If a subscriber fails part way, the tables written before the failure keep their new rows. A rerun with `"append"` writes those rows again. A `"replace"` that fails after the `TRUNCATE` can leave the table empty.
+
+Multiple tables example
+
+write\_orders.py
+
+```python
+from tabsdatak.api import TableFrameSpec, subscriber
+from tabsdatak.conn.starrocks import StarRocksDest
+
+
+@subscriber(
+    destination=StarRocksDest(
+        tables=[
+            "sales.orders",
+            "sales.order_lines",
+        ],
+    ),
+    input_tables=["orders", "order_lines"],
+)
+def write_orders(
+    orders: TableFrameSpec,
+    order_lines: TableFrameSpec,
+) -> tuple[TableFrameSpec, TableFrameSpec]:
+    return orders, order_lines
+```
+
+#### Table names
+
+A table name passed into the `tables` parameter has at most two parts: the database and table (`sales.orders`). If a database is not provided (`orders`), the connection's `database` is used.
+
+StarRocks table names are case-sensitive. `orders` and `Orders` are two different tables. Quote a part with backticks when it has characters other than letters, digits and underscores (`` `order-lines` ``). A table listed twice in `tables` is refused, also when one of the two is quoted (`orders` and `` `orders` ``).
+
+#### Columns
+
+Tabsdata loads each Tabsdata Table column into the StarRocks Table column of the same name, compared without case. The `INSERT` names the incoming columns. StarRocks fills the other columns of the table with their default value, or null. An `AUTO_INCREMENT` column gets generated values.
+
+#### Schema evolution
+
+The `schema_evolution` parameter decides write behavior when the Tabsdata Table and StarRocks Table schemas diverge:
+
+-   `"strict"` (default) mode fails the function run if the Tabsdata Table has a column the StarRocks Table lacks, or a wider type. Two type differences are allowed. A text column takes text of any length. StarRocks refuses a value too long for the column. A number column takes a wider number type when every incoming value fits the column.
+-   `"update"` changes the StarRocks Table to fit. Tabsdata adds each new column as a nullable column, with `ALTER TABLE ... ADD COLUMN`. It widens a column type with `ALTER TABLE ... MODIFY COLUMN`.
+
+`"update"` widens these types:
+
+| Column type | Widens to |
+| --- | --- |
+| `TINYINT`, `SMALLINT`, `INT`, `BIGINT` | A larger integer type, up to `LARGEINT` |
+| `FLOAT` | `DOUBLE` |
+| `VARCHAR(n)` | A longer `VARCHAR` |
+| `DECIMAL(p,s)` | A `DECIMAL` with at least as many digits before and after the decimal point |
+
+Under `"update"`, any other type change fails the function run.
+
+Tabsdata compares the schemas before it loads a table. On `"replace"`, it compares them before the `TRUNCATE`. A refused write leaves its table as it was.
+
+StarRocks runs a column type change as a job. Tabsdata waits for the job to finish before it loads the table, for up to 30 minutes. A job that StarRocks cancels, or that does not finish in time, fails the function run.
+
+See [Schema Evolution](https://docs.tabsdata.com/guide/connectors/schema-evolution) for how the setting works on every destination.
+
+### Staging
+
+A subscriber writes each table as a Parquet file to the connection's `staging` location. StarRocks reads the file from there with its `FILES()` table function.
+
+| Location | Tabsdata writes, reads and deletes the files with | StarRocks reads the files with |
+| --- | --- | --- |
+| Amazon S3 (`S3Location`) | `credentials`, an AWS access key | The same access key |
+| Azure Blob Storage (`AzBlobLocation`) | `credentials`, a storage account key | The same account key |
+| Google Cloud Storage (`GCSLocation`) | `credentials`, a service-account JSON key | `hmac_credentials`, through the S3-compatible endpoint `storage.googleapis.com` |
+
+The connector passes the credentials to StarRocks in each `FILES()` call. It removes them from every StarRocks error before it reports the error.
+
+#### Permissions on the bucket
+
+The staging credentials need to list, read, write and delete the objects under `base_path`. On Google Cloud Storage, the HMAC keys need to read them.
+
+#### The staging folder
+
+Each subscriber stages in a folder of its own, named by the function's id: `<base_path>/<function id>/`. Each write stages in a folder of its own under it, with one `<table>/<n>.parquet` file per table. `<table>` is the table name, with `_` in place of `.`. `<n>` is the table's position in `tables`, from `0`.
+
+A write empties the subscriber's folder before it stages. It deletes its own folder when it ends, also when it fails. Nothing else under `base_path` is touched. Several subscribers and publishers can share one location.
+
+Staging layout example
+
+```text
+<base_path>/
+└── <function id>/                 # one folder per subscriber
+    └── <run>/                     # one folder per write
+        ├── sales_orders/0.parquet
+        └── sales_order_lines/1.parquet
+```
+
+A run that is killed can leave files behind. The subscriber's next run deletes them. If it will not run again, delete its folder. A lifecycle rule on the bucket can also expire the files after a few days.
+
+### Operational notes
+
+-   Every function in the collection uses the same connection. Use another collection when functions need another StarRocks user or another staging location.
+-   A load that fails with StarRocks's "Current available backends" error is retried every 5 seconds, for up to 5 minutes.
+
+### Errors
+
+| Code | When |
+| --- | --- |
+| `STARROCKS_1` | A field of the connection is missing or not valid (collection create or update). The message names it, such as `staging: Field required` or `staging.hmac_credentials: Field required`. |
+| `STARROCKS-11` | `database` is not a valid StarRocks database name: letters, digits and underscores, not starting with a digit (collection create or update). |
+| `CONN-24` | `port` is not a TCP port number from 1 to 65535 (collection create or update). |
+| `CONN-17` | The location's `base_path` does not start with `/`, ends with `/`, or has an empty segment (collection create or update). |
+| `STARROCKS_2` | A subscriber setting is not valid (function registration). The message names it, such as an `if_table_exists` other than `"append"` or `"replace"`, or a `dest_cfg` key other than `starrocks.logging_level`. |
+| `CONN-29` | A table name has more than two parts (function registration). |
+| `CONN-37` | A table is listed twice in `tables`, also when one of the two is quoted (function registration). |
+| `STARROCKS_3` | The subscriber function returned a different number of tables than `tables` lists (subscriber run). |
+| `STARROCKS_4` | Tabsdata could not connect to StarRocks (subscriber run). Check `host`, `port`, `credentials` and the network. |
+| `STARROCKS_5` | Staging or loading a table failed (subscriber run). The message names the table. The cause carries the error, such as a missing table, a missing privilege or a staging location Tabsdata cannot write to. |
+| `SQL_COMMON_10` | A returned table has a column the destination table lacks, or a wider type, and `schema_evolution` does not allow the change (subscriber run). |
+| `STARROCKS_12` | StarRocks cancelled a column type change, or did not finish it within 30 minutes (subscriber run). |
 
 ---
 
@@ -28139,6 +29503,87 @@ Putting credentials in a file and asking an agent to read that file does not pre
 
 ---
 
+# Users and Permissions
+
+> How to create Tabsdata users and grant them permissions on projects and on the system with tdk.
+
+Source: https://docs.tabsdata.com/guide/users-and-permissions
+
+A **user** is an account on the Tabsdata server that people and automation log in with. What a user can do is decided by the **permissions** granted to it. A permission applies either to one project or to the whole system.
+
+A new instance comes with the user `admin`, whose password is `tabsdata`. Change the password before other people use the instance.
+
+## Permissions
+
+`tdk permission` grants five permissions:
+
+| Permission | Scope | Allows |
+| --- | --- | --- |
+| `view_project` | One project | Reading the project: its collections, functions, tables and runs. |
+| `develop_project` | One project | Development work in the project: creating and changing collections, registering and triggering functions, and cancelling or recovering runs. |
+| `manage_project` | One project | Everything `develop_project` allows, plus updating or deleting the project, changing its groups and managing its secrets. |
+| `create_projects` | System | Creating projects. |
+| `manage_system` | System | Administering users, permission grants and roles, with authority over every project. |
+
+A higher permission includes the lower ones. A user with `manage_project` on a project can do development work there. A user with `manage_system` holds that authority in every project.
+
+A project-scoped permission is granted on a project, with `--proj`. A system-scoped permission is granted without one. A permission on every project at once, such as viewing all projects, cannot be granted with `tdk permission`. Grant it per project instead.
+
+Service tokens carry only `view_project` and `develop_project` from their owner. See [Service Tokens](https://docs.tabsdata.com/guide/service-tokens).
+
+## Manage users
+
+Managing users and permissions takes `manage_system`.
+
+```bash
+# create a user; tdk prompts for the password when --password is left out
+tdk user create --name jane --full-name "Jane Smith" --email jane@example.com
+
+# list users, or show one
+tdk user list
+tdk user get --name jane
+
+# change a user's password
+tdk user update --name jane --password '<new password>'
+
+# disable a user, then enable it again
+tdk user update --name jane --enabled false
+tdk user update --name jane --enabled true
+
+# delete a user
+tdk user delete --name jane --confirm delete
+```
+
+A disabled user cannot log in. Its service tokens stop working. `tdk user create --disabled` creates a user that starts disabled.
+
+## Grant and revoke permissions
+
+```bash
+# let jane develop in the sales project
+tdk permission grant --user jane --permission develop_project --proj sales
+
+# let jane create projects
+tdk permission grant --user jane --permission create_projects
+
+# take a permission away
+tdk permission revoke --user jane --permission develop_project --proj sales
+```
+
+## Check who has access
+
+`tdk permission list` answers two questions. With `--user`, it lists the permissions a user holds, with the project of each project-scoped one. With `--proj`, it lists everyone with authority on a project. Each row says where the authority comes from: a grant on the project, or `manage_system`.
+
+```bash
+tdk permission list --user jane
+tdk permission list --proj sales
+```
+
+`--user` and `--proj` cannot be used together.
+
+See the [CLI Reference](https://docs.tabsdata.com/cli/tdk/permission/) for every flag of these commands.
+
+---
+
 # Service Tokens
 
 > How a service token lets CI jobs, schedulers and scripts call Tabsdata as its owner without a password, and which of the owner's permissions it carries.
@@ -29267,6 +30712,121 @@ The catalog is read and maintained with `tdk`. Every command takes `-P <project>
 | Search every connection you can see, by keyword and by meaning | `tdk ai search connections --query "<words>"` |
 
 Viewing a connection's catalog status and its classification requires permission to view the project. Listing its entities, checking it, refreshing it, reading sample rows, and requesting a classification require permission to develop in the project. Discarding a classification requires permission to manage the project.
+
+---
+
+# Troubleshooting
+
+> How to find out why a tdk command or a function run failed, and how to rerun it once it is fixed.
+
+Source: https://docs.tabsdata.com/guide/operations/troubleshooting
+
+A problem in Tabsdata shows up either as a failed `tdk` command on your machine or as a failed function run on the server. `tdk doctor` and `tdk status` check the machine and its connection to the server. `tdk plan diagnose` and `tdk fnrun diagnose` explain a failed run.
+
+## Check your machine
+
+`tdk doctor` checks that the machine is ready to develop and register functions:
+
+| Check | What it checks |
+| --- | --- |
+| `python` | The local Python version is one the server accepts. |
+| `server` | The server can be reached. Its version matches the local `tdk`. |
+| `login` | The profile is logged in. |
+| `venv` | `tdk` runs inside a virtual environment. |
+| `uv` | `uv` is installed. |
+| `connectors` | A connector package is installed for every connection type the project's collections use. |
+
+Each failed check comes with the fix to apply. `tdk doctor` exits with `1` when a check fails. A warning does not fail it.
+
+```bash
+# run every check
+tdk doctor
+
+# skip the checks that need the server: server, login and connectors
+tdk doctor --offline
+
+# run one check
+tdk doctor --check venv
+```
+
+## Check the connection to the server
+
+`tdk status` shows the profile, server, credential and user a command runs under. It also shows the server's health and database latency, its Tabsdata version and provider, and whether the local `tdk` matches the server's version. Without a login, it shows the connection and fails.
+
+```bash
+tdk status
+```
+
+## Find out why a run failed
+
+A failed function run leaves its plan stalled. The runs that depend on it are put on hold. Work from the plan down to the run:
+
+1.  List the plans that did not succeed:
+    
+    ```bash
+    tdk plan list --health error
+    ```
+    
+2.  Diagnose the plan. `tdk plan diagnose` reads statuses, not logs. It lists the failed and retrying function runs, first failure first, with the held runs each one blocks. It names the root cause, the earliest failure, with the command that diagnoses it.
+    
+    ```bash
+    tdk plan diagnose --plan pln-3f9a2b
+    ```
+    
+3.  Diagnose the function run. `tdk fnrun diagnose` reads the log of the run's latest worker and reports its error signature. It also shows the function's last success and whether the code changed since. For a run on hold, it lists the failed runs that block it.
+    
+    ```bash
+    tdk fnrun diagnose --fnrun fnr-27ac91
+    ```
+    
+4.  Read the full logs when the diagnosis is not enough. A function run has one worker per attempt.
+    
+    ```bash
+    # the logs of the run's workers, newest first
+    tdk fnrun logs --fnrun fnr-27ac91 --all
+    
+    # the last 100 lines of one worker's log, printed as it grows
+    tdk worker logs --worker wkr-5e21f0 --tail 100 --follow
+    ```
+    
+
+To reproduce a failure in a transformer or a subscriber without the server, run the function on your machine with the same data. See [Testing Functions](https://docs.tabsdata.com/guide/functions/testing).
+
+## Rerun after a fix
+
+`tdk fnrun recover` reschedules the failed and held function runs of a run's transaction. Each one runs again with the function version its plan pinned, plus that version's latest patch.
+
+```bash
+tdk fnrun recover --fnrun fnr-27ac91 --wait
+```
+
+A planned run keeps the function version it was planned with. A new version registered with `tdk fn update` does not reach it. To change the code a planned run executes, register a patch of its version with `tdk fn patch`, then recover the run.
+
+`tdk fnrun replay` runs a finished function run again, against the latest patch of its version. The run's outputs stay those of the previous attempt until the new attempt succeeds.
+
+```bash
+tdk fnrun replay --fnrun fnr-27ac91 --wait
+```
+
+With `--wait`, both commands wait for the run to end. They exit with `8` when a function run does not succeed.
+
+## tdk exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | The command succeeded. |
+| `1` | The command failed. For example, the server returned an error or could not be reached, a `tdk doctor` check failed, or the local `tdk` does not match the server's version. |
+| `2` | The command was not used correctly. For example, a required argument is missing, or no project is set. |
+| `3` | No login, or the login expired. Run `tdk login` again, or set a new service token. |
+| `4` | The user lacks the permission the command needs, or the command cannot run with a service token. See [Users and Permissions](https://docs.tabsdata.com/guide/users-and-permissions). |
+| `5` | The object the command names was not found. |
+| `6` | The command conflicts with an object that already exists. |
+| `7` | `--timeout` ran out while the command waited. |
+| `8` | A function run the command waited for did not succeed. |
+
+## Contact support
+
+If a run still fails, see [Contact Support](https://docs.tabsdata.com/guide/operations/contact-support). Include the output of `tdk status` and of `tdk fnrun diagnose` for the failed run.
 
 ---
 
